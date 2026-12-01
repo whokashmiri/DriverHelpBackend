@@ -1,6 +1,7 @@
 
 import { DriverShift } from "../models/DriverShift.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { emitShiftUpdate } from "../services/liveEvents.service.js";
 
 import {
   notifySupervisorShiftStarted,
@@ -78,6 +79,9 @@ export const startShift = asyncHandler(
       });
 
   
+    // Live update for supervisor dashboard / map.
+    emitShiftUpdate(shift);
+
     void notifySupervisorShiftStarted(shift).catch(
       (error) => {
         console.error(
@@ -142,6 +146,9 @@ export const endShift = asyncHandler(
     await shift.save();
 
   
+    // Live update for supervisor dashboard / map.
+    emitShiftUpdate(shift);
+
     void notifySupervisorShiftEnded(shift).catch(
       (error) => {
         console.error(
