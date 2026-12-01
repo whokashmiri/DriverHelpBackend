@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { emitOrderUpdate } from "../services/liveEvents.service.js";
 import { DateTime } from "luxon";
 import { Order } from "../models/Order.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -438,22 +439,12 @@ if (!supervisorId) {
           "pickupTime"
         );
 
-      const existingOrder =
-        await Order.findOne({
-          rider:
-            req.user._id,
-
-          status:
-            "picked_up",
-        }).select("_id");
-
-      if (existingOrder) {
-        res.status(409);
-
-        throw new Error(
-          "Complete the current order before creating another pickup"
-        );
-      }
+      /*
+       * A driver may hold multiple active
+       * (picked_up) deliveries at once.
+       * Each one is completed / cancelled
+       * individually by its id.
+       */
 
       // console.log(
       //   "[Pickup] file received",
@@ -529,6 +520,8 @@ if (!supervisorId) {
             req.body.notes?.trim() ||
             "",
         });
+
+      emitOrderUpdate(order);
 
       res.status(201).json({
         success: true,
@@ -685,6 +678,8 @@ void notifyOrderStatusChange(order).catch((error) => {
     error,
   );
 });
+
+emitOrderUpdate(order);
 
 res.json({
   success: true,
@@ -902,6 +897,8 @@ void notifyOrderStatusChange(order).catch((error) => {
     error,
   );
 });
+
+emitOrderUpdate(order);
 
 res.json({
   success: true,
@@ -1570,11 +1567,11 @@ export const getSupervisorOrderCalendar =
  */
 export const getActiveOrder = asyncHandler(
   async (req, res) => {
-    const order = await Order.findOne({
+    const orders = await Order.find({
       rider: req.user._id,
       status: "picked_up",
     })
-      .sort({ createdAt: -1 })
+      .sort({ pickupTime: -1, createdAt: -1 })
       .populate(
         "rider",
         "name iqamaId"
@@ -1582,7 +1579,12 @@ export const getActiveOrder = asyncHandler(
 
     res.json({
       success: true,
-      order,
+
+      // All active deliveries (newest first).
+      orders,
+
+      // Kept for older app builds that expect one order.
+      order: orders[0] ?? null,
     });
   }
 );
