@@ -20,6 +20,14 @@ const { connectDB } =
 const { initializeSocket } =
   await import("./sockets/index.js");
 
+const { setLiveEventsIo } =
+  await import("./services/liveEvents.service.js");
+
+const {
+  startLocationWakeService,
+  stopLocationWakeService,
+} = await import("./services/locationWake.service.js");
+
 const PORT =
   process.env.PORT || 5000;
 
@@ -33,6 +41,8 @@ const io =
 
 app.set("io", io);
 
+setLiveEventsIo(io);
+
 
 server.listen(
   PORT,
@@ -41,6 +51,11 @@ server.listen(
     console.log(
       `Server running on port ${PORT}`,
     );
+
+    // Wake stale driver phones so live maps stay fresh.
+    if (process.env.ENABLE_LOCATION_WAKE !== "false") {
+      startLocationWakeService();
+    }
 
     if (
       process.env.ENABLE_NOTIFICATION_SCHEDULER ===
@@ -60,6 +75,8 @@ function shutdown(signal) {
   console.log(
     `[Server] ${signal} received`,
   );
+
+  stopLocationWakeService();
 
   io.close(() => {
     server.close(() => {
