@@ -28,6 +28,11 @@ const {
   stopLocationWakeService,
 } = await import("./services/locationWake.service.js");
 
+const {
+  startMidnightShiftCloseService,
+  stopMidnightShiftCloseService,
+} = await import("./services/midnightShiftClose.service.js");
+
 const PORT =
   process.env.PORT || 5000;
 
@@ -57,6 +62,9 @@ server.listen(
       startLocationWakeService();
     }
 
+    // Close every shift at Riyadh midnight (always on).
+    startMidnightShiftCloseService();
+
     if (
       process.env.ENABLE_NOTIFICATION_SCHEDULER ===
       "true"
@@ -77,6 +85,7 @@ function shutdown(signal) {
   );
 
   stopLocationWakeService();
+  stopMidnightShiftCloseService();
 
   io.close(() => {
     server.close(() => {

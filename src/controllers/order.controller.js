@@ -6,6 +6,11 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { uploadBufferToCloudinary } from "../utils/uploadToCloudinary.js";
 import { getNextOrderId } from "../services/orderSequence.service.js";
 import { User } from "../models/User.js";
+import {
+  closeShiftIfPastMidnight,
+  getRiyadhDayEnd,
+  isDifferentRiyadhDay,
+} from "../services/midnightShiftClose.service.js";
 
 import {
   notifyOrderStatusChange,
@@ -315,85 +320,6 @@ function getImageFiles(
   return imageFiles;
 }
 
-function normalizeOvernightPickupTime(
-  pickupTime,
-  deliveryTime
-) {
-  const pickupRiyadh =
-    DateTime.fromJSDate(
-      new Date(pickupTime),
-      {
-        zone: "utc",
-      }
-    ).setZone(
-      TIME_ZONE
-    );
-
-  const deliveryRiyadh =
-    DateTime.fromJSDate(
-      new Date(deliveryTime),
-      {
-        zone: "utc",
-      }
-    ).setZone(
-      TIME_ZONE
-    );
-
-  /*
-   * Same Riyadh calendar day:
-   * keep the real pickup time.
-   */
-  if (
-    pickupRiyadh.hasSame(
-      deliveryRiyadh,
-      "day"
-    )
-  ) {
-    return new Date(
-      pickupTime
-    );
-  }
-
-  /*
-   * Delivery happened on a later
-   * Riyadh calendar day.
-   *
-   * Normalize pickup to:
-   *
-   * 00:01:00 of the delivery day.
-   */
-  const normalizedPickup =
-    deliveryRiyadh
-      .startOf("day")
-      .set({
-        hour: 0,
-        minute: 1,
-        second: 0,
-        millisecond: 0,
-      });
-
-  /*
-   * Safety for an unusual delivery
-   * occurring before 00:01.
-   *
-   * Never create a pickup time after
-   * the delivery time.
-   */
-  if (
-    normalizedPickup.toMillis() >
-    deliveryRiyadh.toMillis()
-  ) {
-    return deliveryRiyadh
-      .startOf("day")
-      .toUTC()
-      .toJSDate();
-  }
-
-  return normalizedPickup
-    .toUTC()
-    .toJSDate();
-}
-
 /**
  * DRIVER
  * Step 1:
@@ -614,6 +540,33 @@ export const completeOrderDelivery =
         );
       }
 
+      /*
+       * An order belongs to its pickup day.
+       *
+       * If delivery happens after Riyadh midnight
+       * (picked up 23:50, delivered 00:30), the
+       * delivery is recorded at 23:59:59 of the
+       * pickup day. The real time is kept in
+       * actualDeliveryTime for audit.
+       */
+      const crossedMidnight =
+        isDifferentRiyadhDay(
+          order.pickupTime,
+          deliveryTime,
+        );
+
+      const effectiveDeliveryTime =
+        crossedMidnight
+          ? new Date(
+              Math.max(
+                getRiyadhDayEnd(
+                  order.pickupTime,
+                ).getTime(),
+                order.pickupTime.getTime(),
+              ),
+            )
+          : deliveryTime;
+
       order.deliveryPhoto = {
         url:
           deliveryUpload
@@ -624,52 +577,40 @@ export const completeOrderDelivery =
             .public_id,
 
         takenAt:
-          deliveryTime,
+          effectiveDeliveryTime,
       };
 
       order.deliveryTime =
-        deliveryTime;
+        effectiveDeliveryTime;
 
-     const effectivePickupTime =
-  normalizeOvernightPickupTime(
-    order.pickupTime,
-    deliveryTime
-  );
+      order.actualDeliveryTime =
+        crossedMidnight
+          ? deliveryTime
+          : null;
 
-order.deliveryPhoto = {
-  url:
-    deliveryUpload
-      .secure_url,
+      order.durationSeconds =
+        Math.max(
+          0,
+          Math.floor(
+            (
+              effectiveDeliveryTime.getTime() -
+              order.pickupTime.getTime()
+            ) / 1000,
+          ),
+        );
 
-  publicId:
-    deliveryUpload
-      .public_id,
+      order.status = "delivered";
 
-  takenAt:
-    deliveryTime,
-};
+      await order.save();
 
-
-order.pickupTime =
-  effectivePickupTime;
-
-order.deliveryTime =
-  deliveryTime;
-
-order.durationSeconds =
-  Math.max(
-    0,
-    Math.floor(
-      (
-        deliveryTime.getTime() -
-        effectivePickupTime.getTime()
-      ) / 1000
-    )
-  );
-
-order.status = "delivered";
-
-await order.save();
+      /*
+       * If this was the last order picked up before
+       * midnight, the driver's previous-day shift is
+       * closed now so they can start today's shift.
+       */
+      await closeShiftIfPastMidnight(
+        order.rider,
+      );
 
 // Notify driver and supervisor after successful save.
 void notifyOrderStatusChange(order).catch((error) => {
@@ -889,6 +830,9 @@ export const cancelOrder =
         );
 
      await order.save();
+
+// Last pre-midnight order finished: close the previous-day shift.
+await closeShiftIfPastMidnight(order.rider);
 
 // Notify driver and supervisor after cancellation.
 void notifyOrderStatusChange(order).catch((error) => {

@@ -2,6 +2,10 @@
 import { DriverShift } from "../models/DriverShift.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { emitShiftUpdate } from "../services/liveEvents.service.js";
+import {
+  getRiyadhDayEnd,
+  isDifferentRiyadhDay,
+} from "../services/midnightShiftClose.service.js";
 
 import {
   notifySupervisorShiftStarted,
@@ -127,7 +131,21 @@ export const endShift = asyncHandler(
       );
     }
 
-    const endedAt = new Date();
+    /*
+     * A shift never runs past its own Riyadh day.
+     * (It can still be open after midnight while an
+     * overnight order was being finished.)
+     */
+    const now = new Date();
+
+    const endedAt = isDifferentRiyadhDay(shift.startedAt, now)
+      ? new Date(
+          Math.max(
+            getRiyadhDayEnd(shift.startedAt).getTime(),
+            shift.startedAt.getTime(),
+          ),
+        )
+      : now;
 
     const durationSeconds = Math.max(
       0,
@@ -142,6 +160,7 @@ export const endShift = asyncHandler(
     shift.endedAt = endedAt;
     shift.durationSeconds = durationSeconds;
     shift.status = "completed";
+    shift.endReason = "manual";
 
     await shift.save();
 

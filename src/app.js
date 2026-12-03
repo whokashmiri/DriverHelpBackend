@@ -65,6 +65,19 @@ app.use((req, res, next) => {
   next();
 });
 
+/*
+ * API data is live (counts, shifts, orders).
+ * Never let the phone's HTTP layer (e.g. iOS
+ * NSURLCache) or a proxy serve a stale copy,
+ * otherwise real-time refetches show old numbers.
+ */
+app.set("etag", false);
+
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
 app.use("/api/app", appVersionRoutes);
 
 /**
