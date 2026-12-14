@@ -18,10 +18,6 @@ function createServiceError(
   return error;
 }
 
-/**
- * Returns UTC range representing
- * Riyadh today/week/month.
- */
 export function getPeriodRange(
   period
 ) {
@@ -166,12 +162,7 @@ export async function getDriverWorkedSeconds(
   return totalSeconds;
 }
 
-/**
- * Driver order statistics.
- *
- * Existing period statistics are based
- * on order creation time.
- */
+
 export async function getDriverOrderStats(
   driverId,
   start,
@@ -490,17 +481,8 @@ export async function getSupervisorPeriodStats(
   };
 }
 
-/* =========================================================
+/*
  * SUPERVISOR DRIVER DASHBOARD
- * ========================================================= */
-
-/**
- * Get dashboard delivery counts for
- * every driver belonging to a supervisor.
- *
- * IMPORTANT:
- * Delivery statistics use deliveryTime,
- * not createdAt.
  */
 async function getDashboardOrderStats(
   supervisorId,
@@ -588,18 +570,7 @@ async function getDashboardOrderStats(
   return map;
 }
 
-/**
- * Get today's shift information for
- * every driver belonging to supervisor.
- *
- * Handles:
- * - multiple shifts
- * - overnight shifts
- * - active shift
- * - first shift start
- * - last completed shift finish
- * - total actual working time
- */
+
 async function getDashboardShiftStats(
   supervisorId,
   todayStart,
@@ -608,10 +579,6 @@ async function getDashboardShiftStats(
   const now =
     new Date();
 
-  /**
-   * Don't calculate an active shift
-   * beyond the end of today's range.
-   */
   const effectiveNow =
     now.getTime() <
     todayEnd.getTime()
@@ -693,14 +660,7 @@ async function getDashboardShiftStats(
         driverId
       );
 
-    /**
-     * First shift start shown for today's
-     * work.
-     *
-     * If an overnight shift began yesterday,
-     * today's effective work begins at
-     * todayStart.
-     */
+
     const effectiveStart =
       new Date(
         Math.max(
@@ -744,12 +704,7 @@ async function getDashboardShiftStats(
         );
     }
 
-    /**
-     * Last finish should represent
-     * the last completed shift.
-     *
-     * Active shift has no finished time yet.
-     */
+
     if (
       shift.endedAt
     ) {
@@ -789,12 +744,7 @@ async function getDashboardShiftStats(
   return map;
 }
 
-/**
- * Get dashboard statistics for all drivers
- * under the logged-in supervisor.
- *
- * One service call supports all dashboard rows.
- */
+
 export async function getSupervisorDriversDashboardStats(
   supervisorId
 ) {
@@ -839,10 +789,7 @@ export async function getSupervisorDriversDashboardStats(
       ),
     ]);
 
-  /**
-   * Create a combined set of driver IDs
-   * appearing in either orders or shifts.
-   */
+
   const driverIds =
     new Set([
       ...orderStats.keys(),

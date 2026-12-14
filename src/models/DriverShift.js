@@ -36,13 +36,6 @@ const driverShiftSchema = new mongoose.Schema(
       min: 0,
     },
 
-    /*
-     * How the shift was closed:
-     * - "manual":   driver pressed End Shift
-     * - "midnight": closed automatically at Riyadh midnight
-     *               (or right after the last overnight order
-     *               picked up before midnight was finished)
-     */
     endReason: {
       type: String,
       enum: ["manual", "midnight", null],

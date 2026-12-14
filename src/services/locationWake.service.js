@@ -1,18 +1,5 @@
 //services/locationWake.service.js
 
-/*
- * Keeps supervisor live maps fresh.
- *
- * Every few seconds, find drivers with an ACTIVE shift
- * whose last GPS point is stale, and ask their phone
- * for a fresh fix:
- *
- * 1. Socket request (app open / foreground) - cheap,
- *    retried often.
- * 2. Silent (data-only) push (app in background or
- *    closed) - wakes the app's background task, which
- *    reads GPS and POSTs /locations/me. Throttled.
- */
 
 import { Expo } from "expo-server-sdk";
 
@@ -23,8 +10,6 @@ import { User } from "../models/User.js";
 import { requestDriverLocation } from "./liveEvents.service.js";
 
 const CHECK_INTERVAL_MS = 20 * 1000;
-
-// A point older than this is considered stale.
 const STALE_AFTER_MS = 45 * 1000;
 
 // Give a newly started shift time to send its first point.
@@ -72,11 +57,6 @@ async function sendSilentLocationPush(driverIds) {
     ];
 
     for (const token of tokens) {
-      /*
-       * No title/body => data-only (headless) message.
-       * The app handles it in a background task and
-       * does not show anything to the driver.
-       */
       messages.push({
         to: token,
         priority: "high",

@@ -66,12 +66,7 @@ function hasPushTokens(driver) {
   );
 }
 
-/*
- * Create one reminder record.
- *
- * The unique MongoDB index makes this
- * safe across multiple server processes.
- */
+
 async function createReminderOnce({
   driverId,
   type,
@@ -147,13 +142,6 @@ async function failReminder(reminder, error) {
   );
 }
 
-/*
- * 7:00 AM reminder.
- *
- * The job can run during the 7 AM hour.
- * The unique reminder key prevents
- * sending a second notification.
- */
 export async function processMorningReminders(
   now = new Date(),
 ) {
@@ -178,8 +166,7 @@ export async function processMorningReminders(
         continue;
       }
 
-      // A shift that began yesterday may
-      // still be active today.
+
       const activeShift =
         await DriverShift.exists({
           driver: driver._id,
@@ -190,9 +177,6 @@ export async function processMorningReminders(
         continue;
       }
 
-      // No reminder if the driver has
-      // already started a shift today,
-      // even if that shift is completed.
       const startedToday =
         await DriverShift.exists({
           driver: driver._id,
@@ -274,12 +258,7 @@ export async function processMorningReminders(
   }
 }
 
-/*
- * 14-hour reminder.
- *
- * Each active shift is independently
- * eligible once it reaches 14 hours.
- */
+
 export async function processOverdueReminders(
   now = new Date(),
 ) {

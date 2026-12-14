@@ -17,10 +17,6 @@ function createServiceError(
   return error;
 }
 
-/**
- * Update a driver managed by
- * the logged-in supervisor.
- */
 export async function updateDriverBySupervisor(
   supervisorId,
   driverId,
@@ -89,9 +85,7 @@ export async function updateDriverBySupervisor(
   } = payload;
 
   /*
-   * ==========================================
    * NAME
-   * ==========================================
    */
   if (
     name !== undefined
@@ -114,9 +108,7 @@ export async function updateDriverBySupervisor(
   }
 
   /*
-   * ==========================================
    * SHORT NAME
-   * ==========================================
    */
   if (
     shortName !== undefined
@@ -193,9 +185,7 @@ export async function updateDriverBySupervisor(
   }
 
   /*
-   * ==========================================
    * PHONE
-   * ==========================================
    */
   if (
     phone !== undefined
@@ -212,12 +202,7 @@ export async function updateDriverBySupervisor(
   }
 
   /*
-   * ==========================================
    * VEHICLE TYPE
-   * ==========================================
-   *
-   * null / empty:
-   * driver is walking / no vehicle.
    */
   if (
     vehicleType !== undefined
@@ -261,14 +246,7 @@ export async function updateDriverBySupervisor(
 
   
   /*
-   * ==========================================
    * VEHICLE PLATE NUMBER
-   * ==========================================
-   *
-   * Optional field.
-   *
-   * null / empty string:
-   * remove vehicle plate number.
    */
   if (vehiclePlateNumber !== undefined) {
     if (
@@ -295,27 +273,7 @@ export async function updateDriverBySupervisor(
   }
 
   /*
-   * ==========================================
    * ACCOMMODATION
-   * ==========================================
-   *
-   * Supports partial updates.
-   *
-   * Example:
-   *
-   * {
-   *   address: "Al Malaz, Riyadh",
-   *   location: {
-   *     type: "Point",
-   *     coordinates: [46.723, 24.668]
-   *   }
-   * }
-   *
-   * Coordinates order:
-   * [longitude, latitude]
-   *
-   * null:
-   * remove all accommodation information.
    */
   if (accommodation !== undefined) {
   if (accommodation === null) {
@@ -445,28 +403,13 @@ export async function updateDriverBySupervisor(
 
 
   /*
-   * ==========================================
    * PROFILE PICTURE
-   * ==========================================
-   *
-   * Controller uploads the image
-   * to Cloudinary first.
-   *
-   * Expected:
-   *
-   * {
-   *   url,
-   *   publicId
-   * }
    */
   if (
     profilePicture !==
     undefined
   ) {
-    /*
-     * Explicit null means:
-     * remove profile picture.
-     */
+
     if (
       profilePicture ===
       null
@@ -494,11 +437,6 @@ export async function updateDriverBySupervisor(
               profilePicture.publicId,
             ).trim()
           : null;
-
-      /*
-       * Don't save an invalid
-       * uploaded-picture object.
-       */
       if (!url) {
         throw createServiceError(
           "Profile picture URL is required",
@@ -516,9 +454,7 @@ export async function updateDriverBySupervisor(
   }
 
   /*
-   * ==========================================
    * PASSWORD
-   * ==========================================
    */
   if (
     password !==
@@ -530,12 +466,7 @@ export async function updateDriverBySupervisor(
     ).trim() !==
       ""
   ) {
-    /*
-     * Do NOT trim the actual password.
-     *
-     * Only trim above when deciding
-     * whether it is empty.
-     */
+
     const normalizedPassword =
       String(
         password,
@@ -550,26 +481,15 @@ export async function updateDriverBySupervisor(
       );
     }
 
-    /*
-     * User model pre-save hook
-     * should hash this password.
-     */
     driver.password =
       normalizedPassword;
   }
-
-  /*
-   * Drivers created/managed here
-   * are delivery-capable users.
-   */
   driver.canDeliverOrders =
     true;
 
   await driver.save();
 
-  /*
-   * Return safe driver object.
-   */
+
   const safeDriver =
     driver.toObject();
 

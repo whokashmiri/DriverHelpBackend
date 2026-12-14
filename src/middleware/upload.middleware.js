@@ -35,16 +35,46 @@ function fileFilter(
   cb(null, true);
 }
 
-export const upload =
+const ALLOWED_VIDEO_TYPES =
+  new Set([
+    "video/mp4",
+    "video/quicktime",
+    "video/3gpp",
+    "video/webm",
+    "video/x-matroska",
+  ]);
+
+/*
+ * Issue reports accept images and short videos.
+ */
+export const issueUpload =
   multer({
     storage,
 
-    fileFilter,
+    fileFilter(req, file, cb) {
+      if (
+        ALLOWED_IMAGE_TYPES.has(file.mimetype) ||
+        ALLOWED_VIDEO_TYPES.has(file.mimetype)
+      ) {
+        cb(null, true);
+        return;
+      }
+      const error = new Error(
+        "Only images (JPEG, PNG, WEBP, HEIC) and videos (MP4, MOV, 3GP, WEBM) are allowed",
+      );
+      error.isUploadValidation = true;
+      cb(error, false);
+    },
 
     limits: {
-      fileSize:
-        5 *
-        1024 *
-        1024,
+      fileSize:50 * 1024 * 1024, files: 5,
+    },
+  });
+
+export const upload =
+  multer({
+    storage, fileFilter,
+    limits: {
+      fileSize: 5 * 1024 * 1024,
     },
   });

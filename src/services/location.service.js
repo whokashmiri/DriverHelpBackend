@@ -49,8 +49,6 @@ function optionalNumber(value, { min, max } = {}) {
 
   const number = Number(value);
 
-  // Unavailable sensor measurements should not reject
-  // an otherwise valid GPS coordinate.
   if (!Number.isFinite(number)) {
     return null;
   }
@@ -73,10 +71,6 @@ function normalizeLocationPayload(payload) {
   );
 
   const now = Date.now();
-
-  // Compatibility with older mobile builds:
-  // use server receipt time when recordedAt is absent.
-  // Updated mobile clients should ALWAYS send recordedAt.
   let recordedAtMs = now;
 
   if (
@@ -129,14 +123,6 @@ function buildLiveLocation(location, activeShift) {
   };
 }
 
-/**
- * Shared service used by:
- * - Foreground Socket.IO tracking
- * - Background HTTP tracking
- *
- * Only DriverLocation is updated.
- * DriverLocationHistory is not used.
- */
 export async function updateDriverLocation({
   driverId,
   supervisorId,
@@ -151,11 +137,6 @@ export async function updateDriverLocation({
   }
 
   const data = normalizeLocationPayload(payload);
-
-  /*
-   * Only drivers with a currently active shift
-   * are allowed to submit live GPS updates.
-   */
   const activeShift = await DriverShift.findOne({
     driver: driverId,
     supervisor: supervisorId,
@@ -171,11 +152,6 @@ export async function updateDriverLocation({
     );
   }
 
-  /*
-   * Reject points recorded before the current shift.
-   * This also prevents old queued points from a
-   * previous shift being stored in a new shift.
-   */
   if (data.recordedAt < activeShift.startedAt) {
     throw createServiceError(
       "Location was recorded before the active shift",
@@ -183,14 +159,6 @@ export async function updateDriverLocation({
     );
   }
 
-  /*
-   * Update only if this GPS timestamp is newer.
-   * The timestamp comparison is atomic in MongoDB.
-   *
-   * Do not use upsert with the timestamp filter:
-   * concurrent requests could cause duplicate-key
-   * errors against the unique driver index.
-   */
   let location = await DriverLocation.findOneAndUpdate(
     {
       driver: driverId,
@@ -210,13 +178,6 @@ export async function updateDriverLocation({
 
   let accepted = Boolean(location);
 
-  /*
-   * If no document was updated, there are
-   * two possibilities:
-   *
-   * 1. No location exists yet.
-   * 2. A same-age or newer location exists.
-   */
   if (!location) {
     const existing = await DriverLocation.findOne({
       driver: driverId,
@@ -232,13 +193,6 @@ export async function updateDriverLocation({
 
         accepted = true;
       } catch (error) {
-        /*
-         * Another request may have created the
-         * first document concurrently.
-         *
-         * Retry the conditional update rather
-         * than treating this as a fatal error.
-         */
         if (error.code !== 11000) {
           throw error;
         }
@@ -265,11 +219,6 @@ export async function updateDriverLocation({
     }
   }
 
-  /*
-   * The incoming coordinate was not newer.
-   * Return the stored location without broadcasting
-   * this old update.
-   */
   if (!location) {
     location = await DriverLocation.findOne({
       driver: driverId,

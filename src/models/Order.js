@@ -63,12 +63,6 @@ const orderSchema = new mongoose.Schema(
       default: null,
     },
 
-    /*
-     * Real delivery moment, kept for audit when an
-     * order crossed Riyadh midnight and deliveryTime
-     * was capped to 23:59:59 of the pickup day.
-     * null when no capping happened.
-     */
     actualDeliveryTime: {
       type: Date,
       default: null,
@@ -97,12 +91,6 @@ const orderSchema = new mongoose.Schema(
       trim: true,
     },
 
-    /*
-     * Cancellation information.
-     *
-     * Only populated when:
-     * status === "cancelled"
-     */
     cancellationReason: {
       type: String,
       enum: [

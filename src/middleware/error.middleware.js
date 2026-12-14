@@ -5,7 +5,12 @@ export function notFound(req, res, next) {
 }
 
 export function errorHandler(error, req, res, next) {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+
+  // Upload validation (file too large, too many files, wrong type).
+  if (statusCode === 500 && (error.name === "MulterError" || error.isUploadValidation)) {
+    statusCode = 400;
+  }
 
   res.status(statusCode).json({
     success: false,

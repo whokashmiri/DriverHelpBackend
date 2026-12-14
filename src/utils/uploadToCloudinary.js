@@ -3,6 +3,7 @@ import cloudinary from "../config/cloudinary.js";
 export function uploadBufferToCloudinary(
   buffer,
   folder,
+  resourceType = "image",
 ) {
   return new Promise((resolve, reject) => {
     if (!buffer || !Buffer.isBuffer(buffer)) {
@@ -53,13 +54,13 @@ export function uploadBufferToCloudinary(
       error.statusCode = 504;
 
       reject(error);
-    }, 60_000);
+    }, resourceType === "video" ? 180_000 : 60_000);
 
     const uploadStream =
       cloudinary.uploader.upload_stream(
         {
           folder,
-          resource_type: "image",
+          resource_type: resourceType,
         },
         (error, result) => {
           if (settled) {

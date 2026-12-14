@@ -12,6 +12,7 @@ import locationRoutes from "./routes/location.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
 import appVersionRoutes from "./routes/appVersion.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import issueRoutes from "./routes/issue.routes.js";
 
 import {
   errorHandler,
@@ -116,6 +117,11 @@ app.use(
 app.use(
   "/api/notifications",
   notificationRoutes
+);
+
+app.use(
+  "/api/issues",
+  issueRoutes
 );
 
 /**

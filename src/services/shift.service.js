@@ -23,13 +23,7 @@ export async function getActiveDriverShift(driverId) {
   });
 }
 
-/**
- * Start a new driver shift.
- *
- * A partial unique index on DriverShift
- * prevents multiple active shifts for
- * the same driver.
- */
+
 export async function startDriverShift({
   driverId,
   supervisorId,
@@ -61,10 +55,7 @@ export async function startDriverShift({
       status: "active",
     });
   } catch (error) {
-    /*
-     * MongoDB unique partial index rejects
-     * concurrent active shift creation.
-     */
+
     if (error.code === 11000) {
       throw createServiceError(
         "You already have an active shift",
@@ -75,13 +66,6 @@ export async function startDriverShift({
     throw error;
   }
 }
-
-/**
- * End the driver's active shift.
- *
- * Atomic conditional update ensures that
- * only one request can complete a given shift.
- */
 export async function endDriverShift(driverId) {
   if (!driverId) {
     throw createServiceError("Driver ID is required");
@@ -105,12 +89,6 @@ export async function endDriverShift(driverId) {
     ),
   );
 
-  /*
-   * Update only if this shift is still active.
-   *
-   * If another request already ended it,
-   * this operation will not overwrite it.
-   */
   const completedShift = await DriverShift.findOneAndUpdate(
     {
       _id: shift._id,
@@ -145,12 +123,6 @@ export async function endDriverShift(driverId) {
   return completedShift;
 }
 
-/**
- * Get driver's shift history.
- *
- * Shift history is retained for work hours,
- * even though GPS route history is removed.
- */
 export async function getDriverShifts(driverId) {
   if (!driverId) {
     throw createServiceError("Driver ID is required");

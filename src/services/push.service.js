@@ -7,10 +7,7 @@ const expo = new Expo({
     process.env.EXPO_ACCESS_TOKEN || undefined,
 });
 
-/**
- * Send push notifications to all registered
- * devices belonging to a driver.
- */
+
 export async function sendPushToDriver({
   driver,
   title,
@@ -100,13 +97,6 @@ export async function sendPushToDriver({
   };
 }
 
-/**
- * Check Expo push notification receipts.
- *
- * Returns the number of receipt IDs
- * for which Expo has not yet returned
- * a receipt.
- */
 export async function checkPushReceipts(
   pushTickets = [],
 ) {
@@ -170,8 +160,6 @@ export async function checkPushReceipts(
         message: receipt.message,
       });
 
-      // Remove tokens that Expo confirms
-      // are no longer registered.
       if (
         token &&
         receipt.details?.error ===
@@ -204,7 +192,5 @@ export async function checkPushReceipts(
     }
   }
 
-  // Return only after all chunks
-  // and all receipts are processed.
   return missingReceipts;
 }

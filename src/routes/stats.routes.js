@@ -15,37 +15,11 @@ const router = express.Router();
 
 router.use(protect);
 
-router.get(
-  "/me",
-  getMyStats,
-);
-
-
-router.get(
-  "/me/dashboard",
-  getMyDashboardStats,
-);
-
-
-router.get(
-  "/dashboard",
-  getSupervisorDashboard,
-);
-
-
-router.get(
-  "/drivers-dashboard",
-  getSupervisorDriversDashboard,
-);
-
-router.get(
-  "/range",
-  getSupervisorRangeStats,
-);
-
-router.get(
-  "/drivers/:driverId",
-  getDriverStats,
-);
+router.get("/me",getMyStats,);
+router.get("/me/dashboard",getMyDashboardStats,);
+router.get("/dashboard",getSupervisorDashboard,);
+router.get("/drivers-dashboard",getSupervisorDriversDashboard,);
+router.get("/range",getSupervisorRangeStats,);
+router.get("/drivers/:driverId",getDriverStats,);
 
 export default router;

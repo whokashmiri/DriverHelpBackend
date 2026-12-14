@@ -21,10 +21,8 @@ const router = express.Router();
 
 router.use(protect);
 
-/**
- * DRIVER
- * Create pickup order.
- */
+
+
 router.post(
   "/pickup",
   upload.fields([
@@ -36,10 +34,7 @@ router.post(
   createPickupOrder,
 );
 
-/**
- * DRIVER
- * Complete active order.
- */
+
 router.patch(
   "/:id/delivery",
   upload.fields([
@@ -51,18 +46,6 @@ router.patch(
   completeOrderDelivery,
 );
 
-/**
- * DRIVER
- * Cancel active order.
- *
- * Body:
- * cancellationReason
- * cancellationNotes
- * cancelledAt
- *
- * Files:
- * cancellationPhotos[]
- */
 router.patch(
   "/:id/cancel",
   upload.fields([
@@ -73,89 +56,12 @@ router.patch(
   ]),
   cancelOrder,
 );
-
-/**
- * DRIVER
- * Get active order.
- */
-router.get(
-  "/active",
-  getActiveOrder,
-);
-
-/**
- * DRIVER
- * Get driver's orders.
- */
-router.get(
-  "/my",
-  getMyOrders,
-);
-
-/**
- * SUPERVISOR
- * Get active driver orders.
- */
-router.get(
-  "/supervisor/active",
-  getSupervisorActiveOrders,
-);
-
-/**
- * SUPERVISOR
- *
- * Get order history.
- *
- * Supports:
- * - driverId
- * - status
- * - from
- * - to
- * - page
- * - limit
- */
-router.get(
-  "/supervisor/history",
-  getSupervisorOrders,
-);
-
-/**
- * SUPERVISOR
- *
- * Get monthly per-day order totals
- * for one driver.
- *
- * Query:
- * driverId
- * month=YYYY-MM
- *
- * Example:
- *
- * /orders/supervisor/calendar
- * ?driverId=123
- * &month=2026-10
- */
-router.get(
-  "/supervisor/calendar",
-  getSupervisorOrderCalendar,
-);
-
-/**
- * DRIVER
- * Get single order.
- */
-router.get(
-  "/:id",
-  getOrderById,
-);
-
-/**
- * DRIVER
- * Delete own order.
- */
-router.delete(
-  "/:id",
-  deleteOrder,
-);
+router.get("/active",getActiveOrder,);
+router.get("/my",getMyOrders,);
+router.get("/supervisor/active",getSupervisorActiveOrders,);
+router.get("/supervisor/history",getSupervisorOrders,);
+router.get("/supervisor/calendar",getSupervisorOrderCalendar,);
+router.get("/:id",getOrderById,);
+router.delete("/:id",deleteOrder,);
 
 export default router;

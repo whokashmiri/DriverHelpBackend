@@ -13,40 +13,10 @@ const router = express.Router();
 
 router.use(protect);
 
-/**
- * DRIVER
- * Start work shift.
- */
-router.post(
-  "/start",
-  startShift
-);
 
-/**
- * DRIVER
- * Finish current shift.
- */
-router.post(
-  "/end",
-  endShift
-);
-
-/**
- * DRIVER
- * Get current active shift.
- */
-router.get(
-  "/active",
-  getActiveShift
-);
-
-/**
- * DRIVER
- * Shift history.
- */
-router.get(
-  "/my",
-  getMyShifts
-);
+router.post("/start",startShift);
+router.post("/end",endShift);
+router.get("/active",getActiveShift);
+router.get("/my",getMyShifts);
 
 export default router;

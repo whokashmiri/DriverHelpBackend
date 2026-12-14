@@ -1,17 +1,5 @@
 //services/liveEvents.service.js
 
-/*
- * Real-time events for supervisor screens.
- *
- * Supervisors join the room `supervisor:<id>`
- * (see sockets/index.js). Drivers join `user:<id>`.
- *
- * Events:
- * - driver:shift:update  { driverId, isWorking, shiftId, startedAt, endedAt, endReason }
- * - shift:update (to driver `user:<id>`) same payload as above
- * - driver:order:update  { driverId, orderId, status }
- * - driver:location:request (to driver) { reason }
- */
 
 let ioInstance = null;
 
@@ -49,12 +37,6 @@ export function emitShiftUpdate(shift) {
 
   emitToSupervisor(shift.supervisor, "driver:shift:update", payload);
 
-  /*
-   * The driver's own app must also learn about
-   * server-side changes (e.g. midnight auto-close)
-   * so it can stop the timer / tracking and allow
-   * starting a new shift.
-   */
   if (ioInstance) {
     ioInstance
       .to(`user:${String(shift.driver)}`)
@@ -77,15 +59,11 @@ export function emitOrderUpdate(order) {
     orderId: String(order._id),
     status: order.status,
     pickupTime: order.pickupTime ?? null,
-    // Already capped to 23:59:59 of the pickup day for overnight orders.
     deliveryTime: order.deliveryTime ?? null,
   });
 }
 
-/*
- * Ask a connected driver app to send a GPS fix now.
- * Returns true if the driver has a live socket.
- */
+
 export async function requestDriverLocation(driverId, reason = "stale") {
   if (!ioInstance || !driverId) {
     return false;

@@ -2,11 +2,6 @@
 import { User } from "../models/User.js";
 import { updateDriverLocation } from "../services/location.service.js";
 
-/*
- * Drivers are permitted to deliver.
- * Supervisors must explicitly have
- * delivery permission.
- */
 function canPerformDriverWork(user) {
   if (!user || user.isActive === false) {
     return false;
@@ -59,11 +54,7 @@ export function registerLocationSocket(io, socket) {
         throw error;
       }
 
-      /*
-       * Refresh the driver's account on each update.
-       * Avoid relying on supervisor assignment or
-       * permissions cached when the socket connected.
-       */
+     
       const user = await User.findById(authenticatedUserId)
         .select(
           "_id role supervisor canDeliverOrders isActive",
@@ -88,24 +79,13 @@ export function registerLocationSocket(io, socket) {
         throw error;
       }
 
-      /*
-       * Shared service used by both:
-       * - Socket.IO foreground updates
-       * - HTTP background updates
-       */
+
       const result = await updateDriverLocation({
         driverId: user._id,
         supervisorId,
         payload: data,
       });
 
-      /*
-       * Only notify the supervisor when MongoDB
-       * accepted this location as newer.
-       *
-       * Duplicate or delayed points must not
-       * replace a newer marker on the live map.
-       */
       if (result.accepted) {
         io.to(
           `supervisor:${supervisorId.toString()}`,
@@ -115,12 +95,7 @@ export function registerLocationSocket(io, socket) {
         );
       }
 
-      /*
-       * ACK the driver even when a point was ignored
-       * for being older or duplicate.
-       *
-       * This helps avoid retrying stale points.
-       */
+
       if (typeof callback === "function") {
         callback({
           success: true,
