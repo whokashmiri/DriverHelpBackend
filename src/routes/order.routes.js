@@ -11,6 +11,7 @@ import {
   getSupervisorActiveOrders,
   getSupervisorOrderCalendar,
   getSupervisorOrders,
+  getSupervisorOrdersExport,
 } from "../controllers/order.controller.js";
 
 import { protect } from "../middleware/auth.middleware.js";
@@ -61,6 +62,7 @@ router.get("/my",getMyOrders,);
 router.get("/supervisor/active",getSupervisorActiveOrders,);
 router.get("/supervisor/history",getSupervisorOrders,);
 router.get("/supervisor/calendar",getSupervisorOrderCalendar,);
+router.get("/supervisor/export",getSupervisorOrdersExport,);
 router.get("/:id",getOrderById,);
 router.delete("/:id",deleteOrder,);
 
