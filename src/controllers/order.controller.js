@@ -1623,3 +1623,109 @@ const orders =
     });
   },
 );
+
+
+/*
+ * SUPERVISOR ORDER EXPORT
+ *
+ * GET /orders/supervisor/export?from=YYYY-MM-DD&to=YYYY-MM-DD
+ *
+ * Every order of the supervisor's team created in the
+ * range (Asia/Riyadh days, both ends included), without
+ * pagination, for the detailed Excel report. Only the
+ * fields the report needs are returned.
+ */
+const ORDER_EXPORT_MAX_DAYS = 366;
+const ORDER_EXPORT_MAX_ORDERS = 50000;
+
+export const getSupervisorOrdersExport =
+  asyncHandler(
+    async (req, res) => {
+      if (
+        req.user.role !==
+        "supervisor"
+      ) {
+        res.status(403);
+
+        throw new Error(
+          "Only supervisors can export orders",
+        );
+      }
+
+      const { from, to } = req.query;
+
+      if (!from || !to) {
+        res.status(400);
+
+        throw new Error(
+          "from and to dates are required",
+        );
+      }
+
+      const start = DateTime.fromISO(String(from), {
+        zone: TIME_ZONE,
+      }).startOf("day");
+
+      const end = DateTime.fromISO(String(to), {
+        zone: TIME_ZONE,
+      }).endOf("day");
+
+      if (!start.isValid || !end.isValid) {
+        res.status(400);
+
+        throw new Error(
+          "from and to must be valid ISO dates",
+        );
+      }
+
+      if (end < start) {
+        res.status(400);
+
+        throw new Error(
+          "to date cannot be before from date",
+        );
+      }
+
+      if (end.diff(start, "days").days > ORDER_EXPORT_MAX_DAYS) {
+        res.status(400);
+
+        throw new Error(
+          `The export range cannot exceed ${ORDER_EXPORT_MAX_DAYS} days`,
+        );
+      }
+
+      const orders =
+        await Order.find({
+          supervisor: req.user._id,
+
+          createdAt: {
+            $gte: start.toUTC().toJSDate(),
+            $lte: end.toUTC().toJSDate(),
+          },
+        })
+          .sort({ createdAt: 1 })
+          .limit(ORDER_EXPORT_MAX_ORDERS + 1)
+          .select(
+            "orderId rider status pickupTime deliveryTime actualDeliveryTime durationSeconds pickupPhoto.url deliveryPhoto.url cancellationReason cancellationNotes cancellationPhotos.url cancelledAt notes createdAt",
+          )
+          .populate(
+            "rider",
+            "name shortName vehicleType",
+          )
+          .lean();
+
+      const truncated =
+        orders.length > ORDER_EXPORT_MAX_ORDERS;
+
+      res.json({
+        success: true,
+        timezone: TIME_ZONE,
+        range: { from, to },
+        total: Math.min(orders.length, ORDER_EXPORT_MAX_ORDERS),
+        truncated,
+        orders: truncated
+          ? orders.slice(0, ORDER_EXPORT_MAX_ORDERS)
+          : orders,
+      });
+    },
+  );
