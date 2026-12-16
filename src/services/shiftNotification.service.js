@@ -1,4 +1,3 @@
-
 import { User } from "../models/User.js";
 import { Order } from "../models/Order.js";
 import { sendPushToDriver } from "./push.service.js";
@@ -8,7 +7,7 @@ const TIME_ZONE = "Asia/Riyadh";
 function isEnabled() {
   return (
     String(
-      process.env.NOTIFICATION_SUPERVISOR_SHIFT ?? "false"
+      process.env.NOTIFICATION_SUPERVISOR_SHIFT ?? "false",
     ).toLowerCase() === "true"
   );
 }
@@ -28,9 +27,7 @@ function formatTime(date) {
 }
 
 function formatDuration(seconds) {
-  const totalMinutes = Math.floor(
-    Math.max(0, seconds) / 60
-  );
+  const totalMinutes = Math.floor(Math.max(0, seconds) / 60);
 
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
@@ -44,14 +41,12 @@ async function getRecipients(shift) {
   if (!driverId) return null;
 
   const driver = await User.findById(driverId).select(
-    "name shortName role supervisor"
+    "name shortName role supervisor",
   );
 
   if (!driver) return null;
 
-  const supervisorId =
-    getId(shift.supervisor) ||
-    getId(driver.supervisor);
+  const supervisorId = getId(shift.supervisor) || getId(driver.supervisor);
 
   if (!supervisorId) return null;
 
@@ -71,17 +66,11 @@ async function getRecipients(shift) {
   return {
     driver,
     supervisor,
-    driverName:
-      driver.shortName || driver.name || "Driver",
+    driverName: driver.shortName || driver.name || "Driver",
   };
 }
 
-async function sendSupervisorNotification({
-  supervisor,
-  title,
-  body,
-  data,
-}) {
+async function sendSupervisorNotification({ supervisor, title, body, data }) {
   const result = await sendPushToDriver({
     driver: supervisor,
     title,
@@ -114,10 +103,8 @@ export async function notifySupervisorShiftStarted(shift) {
 
   await sendSupervisorNotification({
     supervisor,
-     title: "بدأ السائق مناوبته",
-  body:
-    `بدأ ${driverName} مناوبته.\n` +
-    `وقت البدء: ${startTime}`,
+    title: "بدأ السائق مناوبته",
+    body: `بدأ ${driverName} مناوبته.\n` + `وقت البدء: ${startTime}`,
     data: {
       type: "shift_started",
       shiftId: String(shift._id),
@@ -154,14 +141,15 @@ export async function notifySupervisorShiftEnded(shift) {
     0,
     Math.floor(
       (new Date(shift.endedAt).getTime() -
-        new Date(shift.startedAt).getTime()) / 1000
-    )
+        new Date(shift.startedAt).getTime()) /
+        1000,
+    ),
   );
 
   const duration = formatDuration(
     Number.isFinite(shift.durationSeconds)
       ? shift.durationSeconds
-      : calculatedSeconds
+      : calculatedSeconds,
   );
 
   // Count successfully delivered orders
@@ -175,21 +163,21 @@ export async function notifySupervisorShiftEnded(shift) {
     },
   });
 
- await sendSupervisorNotification({
-  supervisor,
-  title: "انتهت مناوبة السائق",
-  body:
-    `أنهى ${driverName} مناوبته.\n` +
-    `وقت البدء: ${startTime}\n` +
-    `وقت الانتهاء: ${endTime}\n` +
-    `الطلبات المكتملة: ${totalOrders}\n` +
-    `مدة المناوبة: ${duration}`,
-  data: {
-    type: "shift_ended",
-    shiftId: String(shift._id),
-    driverId: getId(shift.driver),
-    totalOrders,
-    durationSeconds: calculatedSeconds,
-  },
-});
+  await sendSupervisorNotification({
+    supervisor,
+    title: "انتهت مناوبة السائق",
+    body:
+      `أنهى ${driverName} مناوبته.\n` +
+      `وقت البدء: ${startTime}\n` +
+      `وقت الانتهاء: ${endTime}\n` +
+      `الطلبات المكتملة: ${totalOrders}\n` +
+      `مدة المناوبة: ${duration}`,
+    data: {
+      type: "shift_ended",
+      shiftId: String(shift._id),
+      driverId: getId(shift.driver),
+      totalOrders,
+      durationSeconds: calculatedSeconds,
+    },
+  });
 }
