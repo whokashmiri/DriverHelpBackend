@@ -19,16 +19,16 @@ const photoSchema = new mongoose.Schema(
   },
   {
     _id: false,
-  }
+  },
 );
 
 const orderSchema = new mongoose.Schema(
   {
- orderId: {
-  type: Number,
-  default: null,
-  immutable: true,
-},
+    orderId: {
+      type: Number,
+      default: null,
+      immutable: true,
+    },
     rider: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "LogisticsUser",
@@ -76,11 +76,7 @@ const orderSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: [
-        "picked_up",
-        "delivered",
-        "cancelled",
-      ],
+      enum: ["picked_up", "delivered", "cancelled"],
       default: "picked_up",
       index: true,
     },
@@ -123,7 +119,7 @@ const orderSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 orderSchema.index({
@@ -158,5 +154,4 @@ orderSchema.index(
 );
 
 export const Order =
-  mongoose.models.Order ||
-  mongoose.model("Order", orderSchema);
+  mongoose.models.Order || mongoose.model("Order", orderSchema);

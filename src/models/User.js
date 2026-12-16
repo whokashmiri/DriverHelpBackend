@@ -3,37 +3,34 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 
-
-const accommodationLocationSchema =
-  new mongoose.Schema(
-    {
-      type: {
-        type: String,
-        enum: ["Point"],
-        required: true,
-      },
-      coordinates: {
-        type: [Number],
-        required: true,
-        validate: {
-          validator(value) {
-            return (
-              Array.isArray(value) &&
-              value.length === 2 &&
-              value.every(Number.isFinite) &&
-              value[0] >= -180 &&
-              value[0] <= 180 &&
-              value[1] >= -90 &&
-              value[1] <= 90
-            );
-          },
-          message: "Invalid accommodation coordinates",
+const accommodationLocationSchema = new mongoose.Schema(
+  {
+    type: {
+      type: String,
+      enum: ["Point"],
+      required: true,
+    },
+    coordinates: {
+      type: [Number],
+      required: true,
+      validate: {
+        validator(value) {
+          return (
+            Array.isArray(value) &&
+            value.length === 2 &&
+            value.every(Number.isFinite) &&
+            value[0] >= -180 &&
+            value[0] <= 180 &&
+            value[1] >= -90 &&
+            value[1] <= 90
+          );
         },
+        message: "Invalid accommodation coordinates",
       },
     },
-    { _id: false },
-  );
-
+  },
+  { _id: false },
+);
 
 const userSchema = new mongoose.Schema(
   {
@@ -83,28 +80,25 @@ const userSchema = new mongoose.Schema(
       required: false,
     },
 
-    
-vehiclePlateNumber: {
-  type: String,
-  default: null,
-  trim: true,
-  uppercase: true,
-  maxlength: 20,
-},
+    vehiclePlateNumber: {
+      type: String,
+      default: null,
+      trim: true,
+      uppercase: true,
+      maxlength: 20,
+    },
 
-
-accommodation: {
-  address: {
-    type: String,
-    default: null,
-    trim: true,
-  },
-  location: {
-    type: accommodationLocationSchema,
-    default: undefined,
-  },
-},
-
+    accommodation: {
+      address: {
+        type: String,
+        default: null,
+        trim: true,
+      },
+      location: {
+        type: accommodationLocationSchema,
+        default: undefined,
+      },
+    },
 
     password: {
       type: String,
@@ -113,45 +107,37 @@ accommodation: {
       select: false,
     },
 
-   role: {
-  type: String,
+    role: {
+      type: String,
 
-  enum: [
-    "driver",
-    "supervisor",
-    "admin",
-  ],
+      enum: ["driver", "supervisor", "admin"],
 
-  default: "driver",
+      default: "driver",
 
-  required: true,
+      required: true,
 
-  index: true,
-},
+      index: true,
+    },
 
-canDeliverOrders: {
-  type: Boolean,
+    canDeliverOrders: {
+      type: Boolean,
 
-  default: function () {
-    return (
-      this.role === "driver"
-    );
-  },
+      default: function () {
+        return this.role === "driver";
+      },
 
-  index: true,
-},
+      index: true,
+    },
 
-supervisor: {
-  type:
-    mongoose.Schema.Types
-      .ObjectId,
+    supervisor: {
+      type: mongoose.Schema.Types.ObjectId,
 
-  ref: "LogisticsUser",
+      ref: "LogisticsUser",
 
-  default: null,
+      default: null,
 
-  index: true,
-},
+      index: true,
+    },
 
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -165,42 +151,37 @@ supervisor: {
       index: true,
     },
 
-   
-lastLoginAt: {
-  type: Date,
-  default: null,
-},
-
-// Expo push tokens registered by the driver's devices.
-pushTokens: {
-  type: [
-    {
-      _id: false,
-
-      token: {
-        type: String,
-        required: true,
-        trim: true,
-      },
-
-      updatedAt: {
-        type: Date,
-        default: Date.now,
-      },
+    lastLoginAt: {
+      type: Date,
+      default: null,
     },
-  ],
-  default: [],
-  select: false,
-},
 
+    // Expo push tokens registered by the driver's devices.
+    pushTokens: {
+      type: [
+        {
+          _id: false,
+
+          token: {
+            type: String,
+            required: true,
+            trim: true,
+          },
+
+          updatedAt: {
+            type: Date,
+            default: Date.now,
+          },
+        },
+      ],
+      default: [],
+      select: false,
+    },
   },
   {
     timestamps: true,
   },
 );
-
-
-
 
 userSchema.index(
   { "accommodation.location": "2dsphere" },
@@ -209,55 +190,30 @@ userSchema.index(
   },
 );
 
-
-
 /**
  * Hash password before save
  */
-userSchema.pre(
-  "save",
-  async function hashPassword(next) {
-    if (
-      !this.isModified(
-        "password",
-      )
-    ) {
-      return next();
-    }
+userSchema.pre("save", async function hashPassword(next) {
+  if (!this.isModified("password")) {
+    return next();
+  }
 
-    const salt =
-      await bcrypt.genSalt(
-        10,
-      );
+  const salt = await bcrypt.genSalt(10);
 
-    this.password =
-      await bcrypt.hash(
-        this.password,
-        salt,
-      );
+  this.password = await bcrypt.hash(this.password, salt);
 
-    next();
-  },
-);
+  next();
+});
 
 /**
  * Compare login password
  */
-userSchema.methods.matchPassword =
-  async function matchPassword(
-    enteredPassword,
-  ) {
-    return bcrypt.compare(
-      enteredPassword,
-      this.password,
-    );
-  };
+userSchema.methods.matchPassword = async function matchPassword(
+  enteredPassword,
+) {
+  return bcrypt.compare(enteredPassword, this.password);
+};
 
 export const User =
-  mongoose.models
-    .LogisticsUser ||
-  mongoose.model(
-    "LogisticsUser",
-    userSchema,
-    "logisticsusers",
-  );
+  mongoose.models.LogisticsUser ||
+  mongoose.model("LogisticsUser", userSchema, "logisticsusers");

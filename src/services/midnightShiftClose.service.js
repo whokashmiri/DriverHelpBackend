@@ -34,11 +34,7 @@ function getNextRiyadhMidnight(date) {
 }
 
 function getRiyadhTodayStart() {
-  return DateTime.now()
-    .setZone(TIME_ZONE)
-    .startOf("day")
-    .toUTC()
-    .toJSDate();
+  return DateTime.now().setZone(TIME_ZONE).startOf("day").toUTC().toJSDate();
 }
 
 /*
@@ -70,7 +66,6 @@ async function closeShiftAtMidnight(shift) {
   }
 
   const startedAt = shift.startedAt;
-
 
   const endedAt = new Date(
     Math.max(getRiyadhDayEnd(startedAt).getTime(), startedAt.getTime()),
@@ -138,7 +133,6 @@ export async function closeShiftIfPastMidnight(driverId) {
     return null;
   }
 }
-
 
 export async function closeExpiredShifts() {
   if (running) {

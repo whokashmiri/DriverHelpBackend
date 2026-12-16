@@ -21,6 +21,10 @@ router.post(
       name: "attachments",
       maxCount: 5,
     },
+    {
+      name: "voiceNote",
+      maxCount: 1,
+    },
   ]),
   createIssue,
 );

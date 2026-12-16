@@ -1,9 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-const versionFile = new URL(
-  "../config/version.json",
-  import.meta.url
-);
+const versionFile = new URL("../config/version.json", import.meta.url);
 
 export async function getVersionConfig() {
   const content = await readFile(versionFile, "utf8");
@@ -34,16 +31,11 @@ export async function checkAppVersion({
   }
 
   const normalizedPlatform =
-    typeof platform === "string"
-      ? platform.toLowerCase().trim()
-      : "";
+    typeof platform === "string" ? platform.toLowerCase().trim() : "";
 
   // Explicitly reported non-Android clients are not
   // covered by this Android policy.
-  if (
-    normalizedPlatform &&
-    normalizedPlatform !== "android"
-  ) {
+  if (normalizedPlatform && normalizedPlatform !== "android") {
     return { allowed: true };
   }
 
@@ -61,9 +53,7 @@ export async function checkAppVersion({
     return { allowed: true };
   }
 
-  const requiresUpdate =
-    !hasValidVersion ||
-    code < android.minimumVersionCode;
+  const requiresUpdate = !hasValidVersion || code < android.minimumVersionCode;
 
   if (!requiresUpdate) {
     return { allowed: true };
@@ -73,8 +63,7 @@ export async function checkAppVersion({
     allowed: false,
     status: 426,
     code: "APP_UPDATE_REQUIRED",
-    message:
-      "A new version of Spark Go is required to continue.",
+    message: "A new version of Spark Go is required to continue.",
     minimumVersionCode: android.minimumVersionCode,
     latestVersionCode: android.latestVersionCode,
     storeUrl: android.storeUrl,

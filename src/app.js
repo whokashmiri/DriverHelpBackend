@@ -14,10 +14,7 @@ import appVersionRoutes from "./routes/appVersion.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
 import issueRoutes from "./routes/issue.routes.js";
 
-import {
-  errorHandler,
-  notFound,
-} from "./middleware/error.middleware.js";
+import { errorHandler, notFound } from "./middleware/error.middleware.js";
 
 const app = express();
 
@@ -25,19 +22,19 @@ app.use(
   cors({
     origin: process.env.CORS_ORIGIN || "*",
     credentials: true,
-  })
+  }),
 );
 
 app.use(
   express.json({
     limit: "1mb",
-  })
+  }),
 );
 
 app.use(
   express.urlencoded({
     extended: true,
-  })
+  }),
 );
 
 if (process.env.NODE_ENV !== "production") {
@@ -84,45 +81,21 @@ app.use("/api/app", appVersionRoutes);
 /**
  * API routes
  */
-app.use(
-  "/api/auth",
-  authRoutes
-);
+app.use("/api/auth", authRoutes);
 
-app.use(
-  "/api/orders",
-  orderRoutes
-);
+app.use("/api/orders", orderRoutes);
 
-app.use(
-  "/api/drivers",
-  driverRoutes
-);
+app.use("/api/drivers", driverRoutes);
 
-app.use(
-  "/api/shifts",
-  shiftRoutes
-);
+app.use("/api/shifts", shiftRoutes);
 
-app.use(
-  "/api/locations",
-  locationRoutes
-);
+app.use("/api/locations", locationRoutes);
 
-app.use(
-  "/api/stats",
-  statsRoutes
-);
+app.use("/api/stats", statsRoutes);
 
-app.use(
-  "/api/notifications",
-  notificationRoutes
-);
+app.use("/api/notifications", notificationRoutes);
 
-app.use(
-  "/api/issues",
-  issueRoutes
-);
+app.use("/api/issues", issueRoutes);
 
 /**
  * 404 handler

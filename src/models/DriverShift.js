@@ -43,9 +43,9 @@ const driverShiftSchema = new mongoose.Schema(
     },
 
     fourteenHourReminderSentAt: {
-  type: Date,
-  default: null,
-},
+      type: Date,
+      default: null,
+    },
 
     status: {
       type: String,
@@ -57,7 +57,7 @@ const driverShiftSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 driverShiftSchema.index({

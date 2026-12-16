@@ -1,6 +1,5 @@
 //services/locationWake.service.js
 
-
 import { Expo } from "expo-server-sdk";
 
 import { DriverLocation } from "../models/DriverLocation.js";
@@ -49,9 +48,7 @@ async function sendSilentLocationPush(driverIds) {
         (user.pushTokens || [])
           .map((item) => item?.token)
           .filter(
-            (token) =>
-              typeof token === "string" &&
-              Expo.isExpoPushToken(token),
+            (token) => typeof token === "string" && Expo.isExpoPushToken(token),
           ),
       ),
     ];

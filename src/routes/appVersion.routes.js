@@ -1,8 +1,6 @@
 import { Router } from "express";
 
-import {
-  getAppVersion,
-} from "../controllers/appVersion.controller.js";
+import { getAppVersion } from "../controllers/appVersion.controller.js";
 
 const router = Router();
 

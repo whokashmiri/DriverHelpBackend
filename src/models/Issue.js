@@ -1,11 +1,6 @@
 import mongoose from "mongoose";
 
-export const ISSUE_CATEGORIES = [
-  "accident",
-  "fine",
-  "home",
-  "other",
-];
+export const ISSUE_CATEGORIES = ["accident", "fine", "home", "other"];
 
 const attachmentSchema = new mongoose.Schema(
   {
@@ -30,9 +25,31 @@ const attachmentSchema = new mongoose.Schema(
   },
 );
 
+const voiceNoteSchema = new mongoose.Schema(
+  {
+    url: {
+      type: String,
+      required: true,
+    },
+
+    publicId: {
+      type: String,
+      required: true,
+    },
+
+    // Seconds
+    duration: {
+      type: Number,
+      default: null,
+    },
+  },
+  {
+    _id: false,
+  },
+);
+
 const issueSchema = new mongoose.Schema(
   {
-
     reporter: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "LogisticsUser",
@@ -54,9 +71,10 @@ const issueSchema = new mongoose.Schema(
       index: true,
     },
 
+    // May be empty when a voice note is attached.
     description: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       maxlength: 2000,
     },
@@ -64,6 +82,11 @@ const issueSchema = new mongoose.Schema(
     attachments: {
       type: [attachmentSchema],
       default: [],
+    },
+
+    voiceNote: {
+      type: voiceNoteSchema,
+      default: null,
     },
   },
   {
@@ -82,5 +105,4 @@ issueSchema.index({
 });
 
 export const Issue =
-  mongoose.models.Issue ||
-  mongoose.model("Issue", issueSchema);
+  mongoose.models.Issue || mongoose.model("Issue", issueSchema);

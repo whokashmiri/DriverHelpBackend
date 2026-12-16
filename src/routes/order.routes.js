@@ -22,8 +22,6 @@ const router = express.Router();
 
 router.use(protect);
 
-
-
 router.post(
   "/pickup",
   upload.fields([
@@ -34,7 +32,6 @@ router.post(
   ]),
   createPickupOrder,
 );
-
 
 router.patch(
   "/:id/delivery",
@@ -57,13 +54,13 @@ router.patch(
   ]),
   cancelOrder,
 );
-router.get("/active",getActiveOrder,);
-router.get("/my",getMyOrders,);
-router.get("/supervisor/active",getSupervisorActiveOrders,);
-router.get("/supervisor/history",getSupervisorOrders,);
-router.get("/supervisor/calendar",getSupervisorOrderCalendar,);
-router.get("/supervisor/export",getSupervisorOrdersExport,);
-router.get("/:id",getOrderById,);
-router.delete("/:id",deleteOrder,);
+router.get("/active", getActiveOrder);
+router.get("/my", getMyOrders);
+router.get("/supervisor/active", getSupervisorActiveOrders);
+router.get("/supervisor/history", getSupervisorOrders);
+router.get("/supervisor/calendar", getSupervisorOrderCalendar);
+router.get("/supervisor/export", getSupervisorOrdersExport);
+router.get("/:id", getOrderById);
+router.delete("/:id", deleteOrder);
 
 export default router;

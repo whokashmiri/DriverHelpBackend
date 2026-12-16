@@ -1,4 +1,3 @@
-
 import { User } from "../models/User.js";
 import { updateDriverLocation } from "../services/location.service.js";
 
@@ -11,10 +10,7 @@ function canPerformDriverWork(user) {
     return true;
   }
 
-  return (
-    user.role === "supervisor" &&
-    user.canDeliverOrders === true
-  );
+  return user.role === "supervisor" && user.canDeliverOrders === true;
 }
 
 function getWorkingSupervisorId(user) {
@@ -32,11 +28,7 @@ function getWorkingSupervisorId(user) {
 function publicErrorMessage(error) {
   const status = error?.statusCode;
 
-  if (
-    status === 400 ||
-    status === 403 ||
-    status === 409
-  ) {
+  if (status === 400 || status === 403 || status === 409) {
     return error.message;
   }
 
@@ -54,11 +46,8 @@ export function registerLocationSocket(io, socket) {
         throw error;
       }
 
-     
       const user = await User.findById(authenticatedUserId)
-        .select(
-          "_id role supervisor canDeliverOrders isActive",
-        )
+        .select("_id role supervisor canDeliverOrders isActive")
         .lean();
 
       if (!canPerformDriverWork(user)) {
@@ -72,13 +61,10 @@ export function registerLocationSocket(io, socket) {
       const supervisorId = getWorkingSupervisorId(user);
 
       if (!supervisorId) {
-        const error = new Error(
-          "Unable to determine location supervisor",
-        );
+        const error = new Error("Unable to determine location supervisor");
         error.statusCode = 400;
         throw error;
       }
-
 
       const result = await updateDriverLocation({
         driverId: user._id,
@@ -87,22 +73,18 @@ export function registerLocationSocket(io, socket) {
       });
 
       if (result.accepted) {
-        io.to(
-          `supervisor:${supervisorId.toString()}`,
-        ).emit(
+        io.to(`supervisor:${supervisorId.toString()}`).emit(
           "driver:location:update",
           result.liveLocation,
         );
       }
-
 
       if (typeof callback === "function") {
         callback({
           success: true,
           accepted: result.accepted,
           recordedAt: result.liveLocation.recordedAt,
-          locationId:
-            result.location?._id?.toString() ?? null,
+          locationId: result.location?._id?.toString() ?? null,
         });
       }
     } catch (error) {

@@ -1,4 +1,3 @@
-
 import { DriverShift } from "../models/DriverShift.js";
 
 function createServiceError(message, statusCode = 400) {
@@ -23,11 +22,7 @@ export async function getActiveDriverShift(driverId) {
   });
 }
 
-
-export async function startDriverShift({
-  driverId,
-  supervisorId,
-}) {
+export async function startDriverShift({ driverId, supervisorId }) {
   if (!driverId) {
     throw createServiceError("Driver ID is required");
   }
@@ -39,10 +34,7 @@ export async function startDriverShift({
   const activeShift = await getActiveDriverShift(driverId);
 
   if (activeShift) {
-    throw createServiceError(
-      "You already have an active shift",
-      409,
-    );
+    throw createServiceError("You already have an active shift", 409);
   }
 
   try {
@@ -55,12 +47,8 @@ export async function startDriverShift({
       status: "active",
     });
   } catch (error) {
-
     if (error.code === 11000) {
-      throw createServiceError(
-        "You already have an active shift",
-        409,
-      );
+      throw createServiceError("You already have an active shift", 409);
     }
 
     throw error;
@@ -74,19 +62,14 @@ export async function endDriverShift(driverId) {
   const shift = await getActiveDriverShift(driverId);
 
   if (!shift) {
-    throw createServiceError(
-      "No active shift found",
-      404,
-    );
+    throw createServiceError("No active shift found", 404);
   }
 
   const endedAt = new Date();
 
   const durationSeconds = Math.max(
     0,
-    Math.floor(
-      (endedAt.getTime() - shift.startedAt.getTime()) / 1000,
-    ),
+    Math.floor((endedAt.getTime() - shift.startedAt.getTime()) / 1000),
   );
 
   const completedShift = await DriverShift.findOneAndUpdate(
@@ -109,10 +92,7 @@ export async function endDriverShift(driverId) {
   );
 
   if (!completedShift) {
-    throw createServiceError(
-      "Shift has already ended",
-      409,
-    );
+    throw createServiceError("Shift has already ended", 409);
   }
 
   console.log("[Shift] Ended:", {

@@ -1,6 +1,5 @@
 //services/liveEvents.service.js
 
-
 let ioInstance = null;
 
 export function setLiveEventsIo(io) {
@@ -16,9 +15,7 @@ function emitToSupervisor(supervisorId, event, payload) {
     return;
   }
 
-  ioInstance
-    .to(`supervisor:${String(supervisorId)}`)
-    .emit(event, payload);
+  ioInstance.to(`supervisor:${String(supervisorId)}`).emit(event, payload);
 }
 
 export function emitShiftUpdate(shift) {
@@ -38,9 +35,7 @@ export function emitShiftUpdate(shift) {
   emitToSupervisor(shift.supervisor, "driver:shift:update", payload);
 
   if (ioInstance) {
-    ioInstance
-      .to(`user:${String(shift.driver)}`)
-      .emit("shift:update", payload);
+    ioInstance.to(`user:${String(shift.driver)}`).emit("shift:update", payload);
   }
 }
 
@@ -62,7 +57,6 @@ export function emitOrderUpdate(order) {
     deliveryTime: order.deliveryTime ?? null,
   });
 }
-
 
 export async function requestDriverLocation(driverId, reason = "stale") {
   if (!ioInstance || !driverId) {

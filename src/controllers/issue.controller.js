@@ -6,9 +6,8 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { uploadBufferToCloudinary } from "../utils/uploadToCloudinary.js";
 
 const MAX_ATTACHMENTS = 5;
-
-const REPORTER_FIELDS =
-  "name shortName iqamaId phone profilePicture role";
+const MAX_VOICE_NOTE_BYTES = 10 * 1024 * 1024;
+const REPORTER_FIELDS = "name shortName iqamaId phone profilePicture role";
 
 function getIssueSupervisorId(user) {
   if (user.role === "supervisor") {
@@ -18,17 +17,6 @@ function getIssueSupervisorId(user) {
   return user.supervisor ?? null;
 }
 
-/*
- * DRIVER / SUPERVISOR
- * POST /api/issues
- *
- * Body (multipart):
- * category: accident | fine | home | other
- * description: string
- *
- * Files:
- * attachments[] (images or videos, max 5)
- */
 export const createIssue = asyncHandler(async (req, res) => {
   if (req.user.isActive === false) {
     res.status(403);
@@ -37,24 +25,27 @@ export const createIssue = asyncHandler(async (req, res) => {
   }
 
   const category = String(req.body.category ?? "").trim();
-
   const description = String(req.body.description ?? "").trim();
 
   if (!ISSUE_CATEGORIES.includes(category)) {
     res.status(400);
-
     throw new Error("Invalid issue category");
   }
 
-  if (!description) {
-    res.status(400);
+  const voiceFile = req.files?.voiceNote?.[0] ?? null;
 
-    throw new Error("Issue description is required");
+  if (!description && !voiceFile) {
+    res.status(400);
+    throw new Error("Issue description or voice note is required");
+  }
+
+  if (voiceFile && voiceFile.size > MAX_VOICE_NOTE_BYTES) {
+    res.status(400);
+    throw new Error("Voice note must be smaller than 10 MB");
   }
 
   if (description.length > 2000) {
     res.status(400);
-
     throw new Error("Issue description must be at most 2000 characters");
   }
 
@@ -71,9 +62,7 @@ export const createIssue = asyncHandler(async (req, res) => {
   const attachments = [];
 
   for (const file of files) {
-    const resourceType = file.mimetype.startsWith("video/")
-      ? "video"
-      : "image";
+    const resourceType = file.mimetype.startsWith("video/") ? "video" : "image";
 
     const upload = await uploadBufferToCloudinary(
       file.buffer,
@@ -88,12 +77,30 @@ export const createIssue = asyncHandler(async (req, res) => {
     });
   }
 
+  let voiceNote = null;
+
+  if (voiceFile) {
+    // Cloudinary stores audio under the "video" resource type.
+    const upload = await uploadBufferToCloudinary(
+      voiceFile.buffer,
+      "delivery-app/issues",
+      "video",
+    );
+
+    voiceNote = {
+      url: upload.secure_url,
+      publicId: upload.public_id,
+      duration: Number.isFinite(upload.duration) ? upload.duration : null,
+    };
+  }
+
   const issue = await Issue.create({
     reporter: req.user._id,
     supervisor: getIssueSupervisorId(req.user),
     category,
     description,
     attachments,
+    voiceNote,
   });
 
   await issue.populate("reporter", REPORTER_FIELDS);
@@ -105,17 +112,8 @@ export const createIssue = asyncHandler(async (req, res) => {
   });
 });
 
-/*
- * DRIVER / SUPERVISOR
- * GET /api/issues/my?limit=20
- *
- * Most recent issues submitted by the current user.
- */
 export const getMyIssues = asyncHandler(async (req, res) => {
-  const limit = Math.min(
-    50,
-    Math.max(1, Number(req.query.limit) || 20),
-  );
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 20));
 
   const issues = await Issue.find({
     reporter: req.user._id,
@@ -140,16 +138,11 @@ export const getMyIssues = asyncHandler(async (req, res) => {
 export const getSupervisorIssues = asyncHandler(async (req, res) => {
   if (req.user.role !== "supervisor") {
     res.status(403);
-
     throw new Error("Only supervisors can view issues");
   }
 
   const page = Math.max(1, Number(req.query.page) || 1);
-
-  const limit = Math.min(
-    50,
-    Math.max(1, Number(req.query.limit) || 10),
-  );
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 10));
 
   const { category, driverId, from, to } = req.query;
 

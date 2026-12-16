@@ -65,7 +65,7 @@ const driverLocationHistorySchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 driverLocationHistorySchema.index({
@@ -85,7 +85,4 @@ driverLocationHistorySchema.index({
 
 export const DriverLocationHistory =
   mongoose.models.DriverLocationHistory ||
-  mongoose.model(
-    "DriverLocationHistory",
-    driverLocationHistorySchema
-  );
+  mongoose.model("DriverLocationHistory", driverLocationHistorySchema);

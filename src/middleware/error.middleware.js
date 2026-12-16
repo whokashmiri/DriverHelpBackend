@@ -8,7 +8,10 @@ export function errorHandler(error, req, res, next) {
   let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
 
   // Upload validation (file too large, too many files, wrong type).
-  if (statusCode === 500 && (error.name === "MulterError" || error.isUploadValidation)) {
+  if (
+    statusCode === 500 &&
+    (error.name === "MulterError" || error.isUploadValidation)
+  ) {
     statusCode = 400;
   }
 

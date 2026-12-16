@@ -61,7 +61,7 @@ const driverLocationSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 driverLocationSchema.index({

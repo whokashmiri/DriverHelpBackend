@@ -4,15 +4,10 @@ import mongoose from "mongoose";
 
 import { User } from "../models/User.js";
 
-function createServiceError(
-  message,
-  statusCode = 400,
-) {
-  const error =
-    new Error(message);
+function createServiceError(message, statusCode = 400) {
+  const error = new Error(message);
 
-  error.statusCode =
-    statusCode;
+  error.statusCode = statusCode;
 
   return error;
 }
@@ -22,54 +17,28 @@ export async function updateDriverBySupervisor(
   driverId,
   payload,
 ) {
-  if (
-    !supervisorId
-  ) {
-    throw createServiceError(
-      "Supervisor ID is required",
-      400,
-    );
+  if (!supervisorId) {
+    throw createServiceError("Supervisor ID is required", 400);
   }
 
-  if (
-    !driverId
-  ) {
-    throw createServiceError(
-      "Driver ID is required",
-      400,
-    );
+  if (!driverId) {
+    throw createServiceError("Driver ID is required", 400);
   }
 
-  if (
-    !mongoose.Types.ObjectId.isValid(
-      driverId,
-    )
-  ) {
-    throw createServiceError(
-      "Invalid driver ID",
-      400,
-    );
+  if (!mongoose.Types.ObjectId.isValid(driverId)) {
+    throw createServiceError("Invalid driver ID", 400);
   }
 
-  const driver =
-    await User.findOne({
-      _id:
-        driverId,
+  const driver = await User.findOne({
+    _id: driverId,
 
-      role:
-        "driver",
+    role: "driver",
 
-      supervisor:
-        supervisorId,
-    }).select(
-      "+password",
-    );
+    supervisor: supervisorId,
+  }).select("+password");
 
   if (!driver) {
-    throw createServiceError(
-      "Driver not found",
-      404,
-    );
+    throw createServiceError("Driver not found", 404);
   }
 
   const {
@@ -87,50 +56,28 @@ export async function updateDriverBySupervisor(
   /*
    * NAME
    */
-  if (
-    name !== undefined
-  ) {
-    const normalizedName =
-      String(
-        name,
-      ).trim();
+  if (name !== undefined) {
+    const normalizedName = String(name).trim();
 
-    if (
-      !normalizedName
-    ) {
-      throw createServiceError(
-        "Driver name is required",
-      );
+    if (!normalizedName) {
+      throw createServiceError("Driver name is required");
     }
 
-    driver.name =
-      normalizedName;
+    driver.name = normalizedName;
   }
 
   /*
    * SHORT NAME
    */
-  if (
-    shortName !== undefined
-  ) {
+  if (shortName !== undefined) {
     const normalizedShortName =
-      typeof shortName ===
-      "string"
-        ? shortName.trim()
-        : "";
+      typeof shortName === "string" ? shortName.trim() : "";
 
-    if (
-      normalizedShortName.length >
-      30
-    ) {
-      throw createServiceError(
-        "Short name must not exceed 30 characters",
-      );
+    if (normalizedShortName.length > 30) {
+      throw createServiceError("Short name must not exceed 30 characters");
     }
 
-    driver.shortName =
-      normalizedShortName ||
-      null;
+    driver.shortName = normalizedShortName || null;
   }
 
   /*
@@ -138,129 +85,67 @@ export async function updateDriverBySupervisor(
    * IQAMA ID
    * ==========================================
    */
-  if (
-    iqamaId !== undefined
-  ) {
-    const normalizedIqama =
-      String(
-        iqamaId,
-      ).trim();
+  if (iqamaId !== undefined) {
+    const normalizedIqama = String(iqamaId).trim();
 
-    if (
-      !normalizedIqama
-    ) {
-      throw createServiceError(
-        "Iqama ID is required",
-      );
+    if (!normalizedIqama) {
+      throw createServiceError("Iqama ID is required");
     }
 
     /*
      * Make sure another user
      * does not already use it.
      */
-    const existingUser =
-      await User.findOne({
-        iqamaId:
-          normalizedIqama,
+    const existingUser = await User.findOne({
+      iqamaId: normalizedIqama,
 
-        _id: {
-          $ne:
-            driver._id,
-        },
-      }).select(
-        "_id",
-      );
+      _id: {
+        $ne: driver._id,
+      },
+    }).select("_id");
 
-    if (
-      existingUser
-    ) {
-      throw createServiceError(
-        "Iqama ID is already in use",
-        409,
-      );
+    if (existingUser) {
+      throw createServiceError("Iqama ID is already in use", 409);
     }
 
-    driver.iqamaId =
-      normalizedIqama;
+    driver.iqamaId = normalizedIqama;
   }
 
   /*
    * PHONE
    */
-  if (
-    phone !== undefined
-  ) {
-    const normalizedPhone =
-      typeof phone ===
-      "string"
-        ? phone.trim()
-        : "";
+  if (phone !== undefined) {
+    const normalizedPhone = typeof phone === "string" ? phone.trim() : "";
 
-    driver.phone =
-      normalizedPhone ||
-      null;
+    driver.phone = normalizedPhone || null;
   }
 
   /*
    * VEHICLE TYPE
    */
-  if (
-    vehicleType !== undefined
-  ) {
-    if (
-      vehicleType ===
-        null ||
-      String(
-        vehicleType,
-      ).trim() ===
-        ""
-    ) {
-      driver.vehicleType =
-        undefined;
+  if (vehicleType !== undefined) {
+    if (vehicleType === null || String(vehicleType).trim() === "") {
+      driver.vehicleType = undefined;
     } else {
-      const normalizedVehicleType =
-        String(
-          vehicleType,
-        )
-          .trim()
-          .toLowerCase();
+      const normalizedVehicleType = String(vehicleType).trim().toLowerCase();
 
-      if (
-        ![
-          "car",
-          "bike",
-        ].includes(
-          normalizedVehicleType,
-        )
-      ) {
-        throw createServiceError(
-          "Vehicle type must be car or bike",
-        );
+      if (!["car", "bike"].includes(normalizedVehicleType)) {
+        throw createServiceError("Vehicle type must be car or bike");
       }
 
-      driver.vehicleType =
-        normalizedVehicleType;
+      driver.vehicleType = normalizedVehicleType;
     }
   }
 
-
-  
   /*
    * VEHICLE PLATE NUMBER
    */
   if (vehiclePlateNumber !== undefined) {
-    if (
-      vehiclePlateNumber !== null &&
-      typeof vehiclePlateNumber !== "string"
-    ) {
-      throw createServiceError(
-        "Vehicle plate number must be a string",
-        400,
-      );
+    if (vehiclePlateNumber !== null && typeof vehiclePlateNumber !== "string") {
+      throw createServiceError("Vehicle plate number must be a string", 400);
     }
 
-    const normalizedPlate =
-      vehiclePlateNumber?.trim().toUpperCase() || null;
+    const normalizedPlate = vehiclePlateNumber?.trim().toUpperCase() || null;
 
     if (normalizedPlate && normalizedPlate.length > 20) {
       throw createServiceError(
@@ -276,14 +161,11 @@ export async function updateDriverBySupervisor(
    * ACCOMMODATION
    */
   if (accommodation !== undefined) {
-  if (accommodation === null) {
-  driver.set("accommodation.address", null);
-  driver.set("accommodation.location", undefined);
-} else {
-      if (
-        typeof accommodation !== "object" ||
-        Array.isArray(accommodation)
-      ) {
+    if (accommodation === null) {
+      driver.set("accommodation.address", null);
+      driver.set("accommodation.location", undefined);
+    } else {
+      if (typeof accommodation !== "object" || Array.isArray(accommodation)) {
         throw createServiceError(
           "Accommodation must be an object or null",
           400,
@@ -304,13 +186,9 @@ export async function updateDriverBySupervisor(
           );
         }
 
-        const normalizedAddress =
-          accommodation.address?.trim() || null;
+        const normalizedAddress = accommodation.address?.trim() || null;
 
-        driver.set(
-          "accommodation.address",
-          normalizedAddress,
-        );
+        driver.set("accommodation.address", normalizedAddress);
       }
 
       /*
@@ -320,28 +198,19 @@ export async function updateDriverBySupervisor(
         const location = accommodation.location;
 
         if (location === null) {
-          driver.set(
-            "accommodation.location",
-            {
-              type: "Point",
-              coordinates: undefined,
-            },
-          );
+          driver.set("accommodation.location", {
+            type: "Point",
+            coordinates: undefined,
+          });
         } else {
-          if (
-            typeof location !== "object" ||
-            Array.isArray(location)
-          ) {
+          if (typeof location !== "object" || Array.isArray(location)) {
             throw createServiceError(
               "Accommodation location must be an object",
               400,
             );
           }
 
-          if (
-            location.type !== undefined &&
-            location.type !== "Point"
-          ) {
+          if (location.type !== undefined && location.type !== "Point") {
             throw createServiceError(
               "Accommodation location type must be Point",
               400,
@@ -352,15 +221,9 @@ export async function updateDriverBySupervisor(
             const coordinates = location.coordinates;
 
             if (coordinates === null) {
-              driver.set(
-                "accommodation.location.coordinates",
-                undefined,
-              );
+              driver.set("accommodation.location.coordinates", undefined);
             } else {
-              if (
-                !Array.isArray(coordinates) ||
-                coordinates.length !== 2
-              ) {
+              if (!Array.isArray(coordinates) || coordinates.length !== 2) {
                 throw createServiceError(
                   "Accommodation coordinates must contain longitude and latitude",
                   400,
@@ -385,15 +248,12 @@ export async function updateDriverBySupervisor(
                 );
               }
 
-              driver.set(
-                "accommodation.location.coordinates",
-                [longitude, latitude],
-              );
+              driver.set("accommodation.location.coordinates", [
+                longitude,
+                latitude,
+              ]);
 
-              driver.set(
-                "accommodation.location.type",
-                "Point",
-              );
+              driver.set("accommodation.location.type", "Point");
             }
           }
         }
@@ -401,55 +261,33 @@ export async function updateDriverBySupervisor(
     }
   }
 
-
   /*
    * PROFILE PICTURE
    */
-  if (
-    profilePicture !==
-    undefined
-  ) {
+  if (profilePicture !== undefined) {
+    if (profilePicture === null) {
+      driver.profilePicture = {
+        url: null,
 
-    if (
-      profilePicture ===
-      null
-    ) {
-      driver.profilePicture =
-        {
-          url: null,
-
-          publicId:
-            null,
-        };
+        publicId: null,
+      };
     } else {
-      const url =
-        profilePicture
-          ?.url
-          ? String(
-              profilePicture.url,
-            ).trim()
-          : null;
+      const url = profilePicture?.url
+        ? String(profilePicture.url).trim()
+        : null;
 
-      const publicId =
-        profilePicture
-          ?.publicId
-          ? String(
-              profilePicture.publicId,
-            ).trim()
-          : null;
+      const publicId = profilePicture?.publicId
+        ? String(profilePicture.publicId).trim()
+        : null;
       if (!url) {
-        throw createServiceError(
-          "Profile picture URL is required",
-          400,
-        );
+        throw createServiceError("Profile picture URL is required", 400);
       }
 
-      driver.profilePicture =
-        {
-          url,
+      driver.profilePicture = {
+        url,
 
-          publicId,
-        };
+        publicId,
+      };
     }
   }
 
@@ -457,41 +295,23 @@ export async function updateDriverBySupervisor(
    * PASSWORD
    */
   if (
-    password !==
-      undefined &&
-    password !==
-      null &&
-    String(
-      password,
-    ).trim() !==
-      ""
+    password !== undefined &&
+    password !== null &&
+    String(password).trim() !== ""
   ) {
+    const normalizedPassword = String(password);
 
-    const normalizedPassword =
-      String(
-        password,
-      );
-
-    if (
-      normalizedPassword.length <
-      6
-    ) {
-      throw createServiceError(
-        "Password must be at least 6 characters",
-      );
+    if (normalizedPassword.length < 6) {
+      throw createServiceError("Password must be at least 6 characters");
     }
 
-    driver.password =
-      normalizedPassword;
+    driver.password = normalizedPassword;
   }
-  driver.canDeliverOrders =
-    true;
+  driver.canDeliverOrders = true;
 
   await driver.save();
 
-
-  const safeDriver =
-    driver.toObject();
+  const safeDriver = driver.toObject();
 
   delete safeDriver.password;
 

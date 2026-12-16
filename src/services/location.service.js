@@ -1,4 +1,3 @@
-
 import { DriverLocation } from "../models/DriverLocation.js";
 import { DriverShift } from "../models/DriverShift.js";
 
@@ -20,9 +19,7 @@ function validateCoordinates(latitude, longitude) {
     longitude === null ||
     longitude === ""
   ) {
-    throw createServiceError(
-      "Latitude and longitude are required",
-    );
+    throw createServiceError("Latitude and longitude are required");
   }
 
   const lat = Number(latitude);
@@ -73,10 +70,7 @@ function normalizeLocationPayload(payload) {
   const now = Date.now();
   let recordedAtMs = now;
 
-  if (
-    payload?.recordedAt !== undefined &&
-    payload?.recordedAt !== null
-  ) {
+  if (payload?.recordedAt !== undefined && payload?.recordedAt !== null) {
     recordedAtMs = new Date(payload.recordedAt).getTime();
   }
 
@@ -85,15 +79,11 @@ function normalizeLocationPayload(payload) {
   }
 
   if (recordedAtMs > now + MAX_FUTURE_SKEW_MS) {
-    throw createServiceError(
-      "Location timestamp is in the future",
-    );
+    throw createServiceError("Location timestamp is in the future");
   }
 
   if (recordedAtMs < now - MAX_LOCATION_AGE_MS) {
-    throw createServiceError(
-      "Location is too old for live tracking",
-    );
+    throw createServiceError("Location is too old for live tracking");
   }
 
   return {
@@ -146,10 +136,7 @@ export async function updateDriverLocation({
     .lean();
 
   if (!activeShift) {
-    throw createServiceError(
-      "Location tracking requires an active shift",
-      403,
-    );
+    throw createServiceError("Location tracking requires an active shift", 403);
   }
 
   if (data.recordedAt < activeShift.startedAt) {
@@ -226,10 +213,7 @@ export async function updateDriverLocation({
   }
 
   if (!location) {
-    throw createServiceError(
-      "Unable to retrieve driver location",
-      500,
-    );
+    throw createServiceError("Unable to retrieve driver location", 500);
   }
 
   return {

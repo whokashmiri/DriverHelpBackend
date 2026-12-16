@@ -1,9 +1,6 @@
-
 import { User } from "../models/User.js";
 
-import {
-  sendPushToDriver,
-} from "./push.service.js";
+import { sendPushToDriver } from "./push.service.js";
 
 function isEnabled(name) {
   return (
@@ -20,9 +17,7 @@ function getId(value) {
 }
 
 function getNotificationContent(status, driverName, orderNumber) {
-  const orderLabel = orderNumber
-    ? ` رقم ${orderNumber}`
-    : "";
+  const orderLabel = orderNumber ? ` رقم ${orderNumber}` : "";
 
   if (status === "delivered") {
     return {
@@ -55,57 +50,37 @@ function getNotificationContent(status, driverName, orderNumber) {
   return null;
 }
 
-
 export async function notifyOrderStatusChange(order) {
-  if (
-    !order?._id ||
-    !["delivered", "cancelled"].includes(
-      order.status,
-    )
-  ) {
+  if (!order?._id || !["delivered", "cancelled"].includes(order.status)) {
     return;
   }
 
-  const notifyDriver =
-    isEnabled("NOTIFICATION_DRIVER");
+  const notifyDriver = isEnabled("NOTIFICATION_DRIVER");
 
-  const notifySupervisor =
-    isEnabled("NOTIFICATION_SUPERVISOR");
+  const notifySupervisor = isEnabled("NOTIFICATION_SUPERVISOR");
 
   if (!notifyDriver && !notifySupervisor) {
     return;
   }
 
- 
   const driverId = getId(order.rider);
 
   if (!driverId) {
-    console.warn(
-      "[ORDER PUSH] Order has no driver:",
-      String(order._id),
-    );
+    console.warn("[ORDER PUSH] Order has no driver:", String(order._id));
     return;
   }
 
   const driver = await User.findOne({
     _id: driverId,
     role: "driver",
-  }).select(
-    "name shortName supervisor isActive +pushTokens",
-  );
+  }).select("name shortName supervisor isActive +pushTokens");
 
   if (!driver) {
-    console.warn(
-      "[ORDER PUSH] Driver not found:",
-      driverId,
-    );
+    console.warn("[ORDER PUSH] Driver not found:", driverId);
     return;
   }
 
-  const driverName =
-    driver.shortName ||
-    driver.name ||
-    "A driver";
+  const driverName = driver.shortName || driver.name || "A driver";
 
   const content = getNotificationContent(
     order.status,
@@ -136,9 +111,7 @@ export async function notifyOrderStatusChange(order) {
       _id: driver.supervisor,
       role: "supervisor",
       isActive: true,
-    }).select(
-      "name isActive +pushTokens",
-    );
+    }).select("name isActive +pushTokens");
 
     if (supervisor) {
       jobs.push({
@@ -161,27 +134,20 @@ export async function notifyOrderStatusChange(order) {
           data,
         });
 
-        console.log(
-          "[ORDER PUSH] Result:",
-          {
-            orderId: String(order._id),
-            status: order.status,
-            recipientRole: job.role,
-            recipientId: String(job.user._id),
-            attempted: result.attempted,
-            accepted:
-              result.pushTicketIds.length,
-          },
-        );
+        console.log("[ORDER PUSH] Result:", {
+          orderId: String(order._id),
+          status: order.status,
+          recipientRole: job.role,
+          recipientId: String(job.user._id),
+          attempted: result.attempted,
+          accepted: result.pushTicketIds.length,
+        });
       } catch (error) {
-        console.error(
-          "[ORDER PUSH] Failed:",
-          {
-            orderId: String(order._id),
-            recipientRole: job.role,
-            error,
-          },
-        );
+        console.error("[ORDER PUSH] Failed:", {
+          orderId: String(order._id),
+          recipientRole: job.role,
+          error,
+        });
       }
     }),
   );

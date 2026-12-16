@@ -3,25 +3,16 @@ import { Expo } from "expo-server-sdk";
 import { User } from "../models/User.js";
 
 const expo = new Expo({
-  accessToken:
-    process.env.EXPO_ACCESS_TOKEN || undefined,
+  accessToken: process.env.EXPO_ACCESS_TOKEN || undefined,
 });
 
-
-export async function sendPushToDriver({
-  driver,
-  title,
-  body,
-  data = {},
-}) {
+export async function sendPushToDriver({ driver, title, body, data = {} }) {
   const tokens = [
     ...new Set(
       (driver.pushTokens || [])
         .map((item) => item?.token)
         .filter(
-          (token) =>
-            typeof token === "string" &&
-            Expo.isExpoPushToken(token),
+          (token) => typeof token === "string" && Expo.isExpoPushToken(token),
         ),
     ),
   ];
@@ -44,71 +35,58 @@ export async function sendPushToDriver({
     data,
   }));
 
-  const chunks =
-    expo.chunkPushNotifications(messages);
+  const chunks = expo.chunkPushNotifications(messages);
 
   const pushTickets = [];
 
   for (const chunk of chunks) {
-    const tickets =
-      await expo.sendPushNotificationsAsync(chunk);
+    const tickets = await expo.sendPushNotificationsAsync(chunk);
 
-   tickets.forEach((ticket, index) => {
-  const token = chunk[index]?.to;
+    tickets.forEach((ticket, index) => {
+      const token = chunk[index]?.to;
 
-  if (ticket.status === "ok") {
-    if (ticket.id) {
-      pushTickets.push({
-        id: ticket.id,
-        token,
-      });
+      if (ticket.status === "ok") {
+        if (ticket.id) {
+          pushTickets.push({
+            id: ticket.id,
+            token,
+          });
 
-      console.log("[PUSH] Ticket accepted", {
+          console.log("[PUSH] Ticket accepted", {
+            driverId: String(driver._id),
+            ticketId: ticket.id,
+          });
+        } else {
+          console.warn("[PUSH] Accepted ticket has no ID", ticket);
+        }
+
+        return;
+      }
+
+      console.warn("[PUSH] Ticket rejected", {
         driverId: String(driver._id),
-        ticketId: ticket.id,
+        status: ticket.status,
+        error: ticket.details?.error || ticket.message || "Unknown push error",
+        rawTicket: ticket,
       });
-    } else {
-      console.warn(
-        "[PUSH] Accepted ticket has no ID",
-        ticket,
-      );
-    }
-
-    return;
-  }
-
-  console.warn("[PUSH] Ticket rejected", {
-    driverId: String(driver._id),
-    status: ticket.status,
-    error:
-      ticket.details?.error ||
-      ticket.message ||
-      "Unknown push error",
-    rawTicket: ticket,
-  });
-});
+    });
   }
 
   return {
     attempted: messages.length,
     pushTickets,
-    pushTicketIds:
-      pushTickets.map((ticket) => ticket.id),
+    pushTicketIds: pushTickets.map((ticket) => ticket.id),
   };
 }
 
-export async function checkPushReceipts(
-  pushTickets = [],
-) {
-  if (!Array.isArray(pushTickets) ||
-      pushTickets.length === 0) {
+export async function checkPushReceipts(pushTickets = []) {
+  if (!Array.isArray(pushTickets) || pushTickets.length === 0) {
     return 0;
   }
 
   const validTickets = pushTickets.filter(
     (ticket) =>
-      typeof ticket?.id === "string" &&
-      typeof ticket?.token === "string",
+      typeof ticket?.id === "string" && typeof ticket?.token === "string",
   );
 
   if (validTickets.length === 0) {
@@ -118,36 +96,23 @@ export async function checkPushReceipts(
   // Reset for every function call.
   let missingReceipts = 0;
 
-  const chunks =
-    expo.chunkPushNotificationReceiptIds(
-      validTickets.map((ticket) => ticket.id),
-    );
+  const chunks = expo.chunkPushNotificationReceiptIds(
+    validTickets.map((ticket) => ticket.id),
+  );
 
   const tokensByTicket = new Map(
-    validTickets.map((ticket) => [
-      ticket.id,
-      ticket.token,
-    ]),
+    validTickets.map((ticket) => [ticket.id, ticket.token]),
   );
 
   for (const chunk of chunks) {
-    const receipts =
-      await expo.getPushNotificationReceiptsAsync(
-        chunk,
-      );
+    const receipts = await expo.getPushNotificationReceiptsAsync(chunk);
 
     // Count receipts that are not yet available.
     missingReceipts += chunk.filter(
-      (id) =>
-        !Object.prototype.hasOwnProperty.call(
-          receipts,
-          id,
-        ),
+      (id) => !Object.prototype.hasOwnProperty.call(receipts, id),
     ).length;
 
-    for (const [id, receipt] of Object.entries(
-      receipts,
-    )) {
+    for (const [id, receipt] of Object.entries(receipts)) {
       if (receipt.status !== "error") {
         continue;
       }
@@ -160,11 +125,7 @@ export async function checkPushReceipts(
         message: receipt.message,
       });
 
-      if (
-        token &&
-        receipt.details?.error ===
-          "DeviceNotRegistered"
-      ) {
+      if (token && receipt.details?.error === "DeviceNotRegistered") {
         try {
           await User.updateMany(
             {
@@ -177,14 +138,9 @@ export async function checkPushReceipts(
             },
           );
 
-          console.log(
-            "[PUSH] Invalid device token removed",
-          );
+          console.log("[PUSH] Invalid device token removed");
         } catch (error) {
-          console.error(
-            "[PUSH] Failed to remove invalid token:",
-            error,
-          );
+          console.error("[PUSH] Failed to remove invalid token:", error);
 
           throw error;
         }

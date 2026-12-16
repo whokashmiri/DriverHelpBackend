@@ -13,10 +13,9 @@ const router = express.Router();
 
 router.use(protect);
 
-
-router.post("/start",startShift);
-router.post("/end",endShift);
-router.get("/active",getActiveShift);
-router.get("/my",getMyShifts);
+router.post("/start", startShift);
+router.post("/end", endShift);
+router.get("/active", getActiveShift);
+router.get("/my", getMyShifts);
 
 export default router;

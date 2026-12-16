@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const notificationReminderSchema = new mongoose.Schema(
@@ -12,13 +11,9 @@ const notificationReminderSchema = new mongoose.Schema(
 
     type: {
       type: String,
-      enum: [
-        "shift_not_started",
-        "shift_overdue",
-      ],
+      enum: ["shift_not_started", "shift_overdue"],
       required: true,
     },
-
 
     referenceKey: {
       type: String,
@@ -34,12 +29,7 @@ const notificationReminderSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: [
-        "pending",
-        "processing",
-        "submitted",
-        "failed",
-      ],
+      enum: ["pending", "processing", "submitted", "failed"],
       default: "pending",
       required: true,
       index: true,
@@ -56,7 +46,6 @@ const notificationReminderSchema = new mongoose.Schema(
       default: null,
     },
 
- 
     submittedAt: {
       type: Date,
       default: null,
@@ -72,38 +61,36 @@ const notificationReminderSchema = new mongoose.Schema(
       default: null,
     },
 
-    
     pushTicketIds: {
       type: [String],
       default: [],
     },
     pushTickets: {
-  type: [
-    {
-      _id: false,
-      id: {
-        type: String,
-        required: true,
-      },
-      token: {
-        type: String,
-        required: true,
-      },
+      type: [
+        {
+          _id: false,
+          id: {
+            type: String,
+            required: true,
+          },
+          token: {
+            type: String,
+            required: true,
+          },
+        },
+      ],
+      default: [],
     },
-  ],
-  default: [],
-},
 
-receiptsCheckedAt: {
-  type: Date,
-  default: null,
-},
+    receiptsCheckedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
   },
 );
-
 
 notificationReminderSchema.index(
   {

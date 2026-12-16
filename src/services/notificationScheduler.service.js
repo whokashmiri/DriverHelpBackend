@@ -1,16 +1,12 @@
 //notificationScheduler.service.js
-import {
-  NotificationReminder,
-} from "../models/NotificationReminder.js";
+import { NotificationReminder } from "../models/NotificationReminder.js";
 
 import {
   processMorningReminders,
   processOverdueReminders,
 } from "./shiftReminder.service.js";
 
-import {
-  checkPushReceipts,
-} from "./push.service.js";
+import { checkPushReceipts } from "./push.service.js";
 
 const CHECK_INTERVAL_MS = 60 * 1000;
 
@@ -23,35 +19,29 @@ async function processReceipts() {
 
   // Expo recommends checking about
   // 15 minutes after submission.
-  const cutoff = new Date(
-    now.getTime() - 15 * 60 * 1000,
-  );
+  const cutoff = new Date(now.getTime() - 15 * 60 * 1000);
 
-  const earliest = new Date(
-    now.getTime() - 23 * 60 * 60 * 1000,
-  );
+  const earliest = new Date(now.getTime() - 23 * 60 * 60 * 1000);
 
-  const reminders =
-    await NotificationReminder.find({
-      status: "submitted",
-      receiptsCheckedAt: null,
-      submittedAt: {
-        $lte: cutoff,
-        $gte: earliest,
-      },
-      "pushTickets.0": {
-        $exists: true,
-      },
-    }).limit(100);
+  const reminders = await NotificationReminder.find({
+    status: "submitted",
+    receiptsCheckedAt: null,
+    submittedAt: {
+      $lte: cutoff,
+      $gte: earliest,
+    },
+    "pushTickets.0": {
+      $exists: true,
+    },
+  }).limit(100);
 
   for (const reminder of reminders) {
     try {
-     const missingReceipts =
-  await checkPushReceipts(reminder.pushTickets);
+      const missingReceipts = await checkPushReceipts(reminder.pushTickets);
 
-if (missingReceipts > 0) {
-  continue;
-}
+      if (missingReceipts > 0) {
+        continue;
+      }
 
       await NotificationReminder.updateOne(
         {
@@ -65,11 +55,7 @@ if (missingReceipts > 0) {
         },
       );
     } catch (error) {
-      console.error(
-        "[REMINDER] Receipt check failed:",
-        reminder._id,
-        error,
-      );
+      console.error("[REMINDER] Receipt check failed:", reminder._id, error);
     }
   }
 }
@@ -86,10 +72,7 @@ async function runSchedulerCycle() {
     await processOverdueReminders();
     await processReceipts();
   } catch (error) {
-    console.error(
-      "[REMINDER] Scheduler cycle failed:",
-      error,
-    );
+    console.error("[REMINDER] Scheduler cycle failed:", error);
   } finally {
     running = false;
   }
@@ -102,9 +85,7 @@ export function startNotificationScheduler() {
 
   stopped = false;
 
-  console.log(
-    "[REMINDER] Notification scheduler started",
-  );
+  console.log("[REMINDER] Notification scheduler started");
 
   // Check immediately after startup.
   void runSchedulerCycle();
@@ -122,7 +103,5 @@ export function stopNotificationScheduler() {
     intervalId = null;
   }
 
-  console.log(
-    "[REMINDER] Notification scheduler stopped",
-  );
+  console.log("[REMINDER] Notification scheduler stopped");
 }
