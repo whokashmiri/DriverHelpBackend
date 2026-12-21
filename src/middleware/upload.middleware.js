@@ -16,7 +16,6 @@ function fileFilter(req, file, cb) {
       new Error("Only JPEG, PNG, WEBP, HEIC and HEIF images are allowed"),
       false,
     );
-
     return;
   }
 

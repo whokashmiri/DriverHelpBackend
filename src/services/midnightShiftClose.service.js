@@ -5,6 +5,10 @@ import { DateTime } from "luxon";
 import { DriverShift } from "../models/DriverShift.js";
 import { Order } from "../models/Order.js";
 import { emitShiftUpdate } from "./liveEvents.service.js";
+import {
+  closeOpenBreak,
+  getShiftWorkedSeconds,
+} from "../utils/shiftTime.js";
 
 export const TIME_ZONE = "Asia/Riyadh";
 
@@ -71,9 +75,13 @@ async function closeShiftAtMidnight(shift) {
     Math.max(getRiyadhDayEnd(startedAt).getTime(), startedAt.getTime()),
   );
 
-  const durationSeconds = Math.max(
-    0,
-    Math.floor((endedAt.getTime() - startedAt.getTime()) / 1000),
+  closeOpenBreak(shift, endedAt);
+
+  const durationSeconds = getShiftWorkedSeconds(
+    shift,
+    endedAt,
+    startedAt,
+    endedAt,
   );
 
   const completed = await DriverShift.findOneAndUpdate(
@@ -85,6 +93,9 @@ async function closeShiftAtMidnight(shift) {
       $set: {
         endedAt,
         durationSeconds,
+        breaks: shift.breaks,
+        isOnBreak: false,
+        breakSeconds: shift.breakSeconds,
         status: "completed",
         endReason: "midnight",
       },

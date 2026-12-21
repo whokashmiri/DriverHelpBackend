@@ -10,10 +10,7 @@ import { requestDriverLocation } from "./liveEvents.service.js";
 
 const CHECK_INTERVAL_MS = 20 * 1000;
 const STALE_AFTER_MS = 45 * 1000;
-
-// Give a newly started shift time to send its first point.
 const SHIFT_GRACE_MS = 30 * 1000;
-
 const SOCKET_RETRY_MS = 20 * 1000;
 const PUSH_RETRY_MS = 2 * 60 * 1000;
 

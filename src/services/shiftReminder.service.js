@@ -36,7 +36,6 @@ function getRiyadhDateTime(date = new Date()) {
 
 function getRiyadhDayBounds(dateKey) {
   const start = new Date(`${dateKey}T00:00:00${RIYADH_OFFSET}`);
-
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
 
   return { start, end };

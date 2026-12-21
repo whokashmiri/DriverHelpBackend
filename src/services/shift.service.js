@@ -66,7 +66,6 @@ export async function endDriverShift(driverId) {
   }
 
   const endedAt = new Date();
-
   const durationSeconds = Math.max(
     0,
     Math.floor((endedAt.getTime() - shift.startedAt.getTime()) / 1000),

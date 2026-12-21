@@ -2,7 +2,6 @@
 
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
-
 import { User } from "../models/User.js";
 import { registerLocationSocket } from "./location.socket.js";
 import { checkAppVersion } from "../services/appVersion.service.js";
@@ -75,7 +74,6 @@ async function authenticateSocket(socket, next) {
     }
 
     console.error("[Socket] Authentication failed:", error);
-
     return next(new Error("Socket authentication failed"));
   }
 }
@@ -89,28 +87,18 @@ export function initializeSocket(server) {
     },
 
     pingInterval: 25000,
-
     pingTimeout: 20000,
   });
 
   io.use(authenticateSocket);
-
   io.on("connection", (socket) => {
     const user = socket.user;
-
     const userId = user._id.toString();
 
     console.log(`[Socket] Connected: ${userId} (${user.role})`);
 
-    /*
-     * Private user room
-     */
     socket.join(`user:${userId}`);
 
-    /*
-     * Supervisor receives
-     * driver live updates here.
-     */
     if (user.role === "supervisor") {
       socket.join(`supervisor:${userId}`);
     }

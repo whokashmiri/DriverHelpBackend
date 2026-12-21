@@ -56,7 +56,6 @@ export async function notifyOrderStatusChange(order) {
   }
 
   const notifyDriver = isEnabled("NOTIFICATION_DRIVER");
-
   const notifySupervisor = isEnabled("NOTIFICATION_SUPERVISOR");
 
   if (!notifyDriver && !notifySupervisor) {

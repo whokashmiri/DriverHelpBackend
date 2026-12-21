@@ -2,7 +2,6 @@ import jwt from "jsonwebtoken";
 
 import { User } from "../models/User.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-
 import { checkAppVersion } from "../services/appVersion.service.js";
 
 export const protect = asyncHandler(async (req, res, next) => {
@@ -51,6 +50,5 @@ export const protect = asyncHandler(async (req, res, next) => {
       ...result,
     });
   }
-
   return next();
 });

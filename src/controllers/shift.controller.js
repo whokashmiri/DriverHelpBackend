@@ -5,6 +5,10 @@ import {
   getRiyadhDayEnd,
   isDifferentRiyadhDay,
 } from "../services/midnightShiftClose.service.js";
+import {
+  closeOpenBreak,
+  getShiftWorkedSeconds,
+} from "../utils/shiftTime.js";
 
 import {
   notifySupervisorShiftStarted,
@@ -105,9 +109,14 @@ export const endShift = asyncHandler(async (req, res) => {
       )
     : now;
 
-  const durationSeconds = Math.max(
-    0,
-    Math.floor((endedAt.getTime() - shift.startedAt.getTime()) / 1000),
+  // Ending the shift while on break closes the break first.
+  closeOpenBreak(shift, endedAt);
+
+  const durationSeconds = getShiftWorkedSeconds(
+    shift,
+    endedAt,
+    shift.startedAt,
+    endedAt,
   );
 
   shift.endedAt = endedAt;
@@ -131,8 +140,70 @@ export const endShift = asyncHandler(async (req, res) => {
       endedAt: shift.endedAt,
       durationSeconds: shift.durationSeconds,
       durationHours: Number((shift.durationSeconds / 3600).toFixed(2)),
+      breakSeconds: shift.breakSeconds ?? 0,
       status: shift.status,
     },
+  });
+});
+
+async function findActiveShiftOrFail(req, res) {
+  if (!canPerformDriverWork(req.user)) {
+    res.status(403);
+    throw new Error("This user is not allowed to manage breaks");
+  }
+
+  const shift = await DriverShift.findOne({
+    driver: req.user._id,
+    status: "active",
+  });
+
+  if (!shift) {
+    res.status(404);
+    throw new Error("No active shift found");
+  }
+
+  return shift;
+}
+
+export const startBreak = asyncHandler(async (req, res) => {
+  const shift = await findActiveShiftOrFail(req, res);
+
+  if (shift.isOnBreak) {
+    res.status(409);
+    throw new Error("You are already on a break");
+  }
+
+  shift.breaks.push({ startedAt: new Date(), endedAt: null });
+  shift.isOnBreak = true;
+
+  await shift.save();
+  emitShiftUpdate(shift);
+
+  res.json({
+    success: true,
+    message: "Break started",
+    shift,
+  });
+});
+
+export const endBreak = asyncHandler(async (req, res) => {
+  const shift = await findActiveShiftOrFail(req, res);
+
+  if (!shift.isOnBreak) {
+    res.status(409);
+    throw new Error("You are not on a break");
+  }
+
+  closeOpenBreak(shift, new Date());
+  shift.markModified("breaks");
+
+  await shift.save();
+  emitShiftUpdate(shift);
+
+  res.json({
+    success: true,
+    message: "Break ended",
+    shift,
   });
 });
 

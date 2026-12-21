@@ -28,7 +28,6 @@ function formatTime(date) {
 
 function formatDuration(seconds) {
   const totalMinutes = Math.floor(Math.max(0, seconds) / 60);
-
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
 

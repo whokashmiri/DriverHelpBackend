@@ -2,9 +2,15 @@
 
 import { User } from "../models/User.js";
 import { DriverShift } from "../models/DriverShift.js";
+
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { updateDriverBySupervisor } from "../services/driver.service.js";
 import { uploadBufferToCloudinary } from "../utils/uploadToCloudinary.js";
+
+function getWorkStatus(activeShift) {
+  if (!activeShift) return "not_started";
+  return activeShift.isOnBreak ? "on_break" : "working";
+}
 
 function parseAccommodation(value) {
   if (value === undefined || value === null) {
@@ -221,25 +227,23 @@ export const getMyDrivers = asyncHandler(async (req, res) => {
 
     status: "active",
   })
-    .select("driver")
+    .select("driver isOnBreak")
     .lean();
 
-  const workingDriverIds = new Set(
-    activeShifts.map((shift) => String(shift.driver)),
+  const activeShiftByDriver = new Map(
+    activeShifts.map((shift) => [String(shift.driver), shift]),
   );
 
-  const driversWithStatus = drivers.map((driver) => {
-    const isWorking = workingDriverIds.has(String(driver._id));
+  const driversWithStatus = drivers.map((driver) => ({
+    ...driver,
+    id: driver._id,
+    workStatus: getWorkStatus(activeShiftByDriver.get(String(driver._id))),
+  }));
 
-    return {
-      ...driver,
-      id: driver._id,
-      workStatus: isWorking ? "working" : "not_started",
-    };
-  });
-
+  // Drivers on break are still inside their shift.
   const workingCount = driversWithStatus.filter(
-    (driver) => driver.workStatus === "working",
+    (driver) =>
+      driver.workStatus === "working" || driver.workStatus === "on_break",
   ).length;
 
   const notWorkingCount = drivers.length - workingCount;
@@ -286,11 +290,13 @@ export const getDriverById = asyncHandler(async (req, res) => {
     throw new Error("Driver not found");
   }
 
-  const activeShift = await DriverShift.exists({
+  const activeShift = await DriverShift.findOne({
     driver: driver._id,
     status: "active",
     endedAt: null,
-  });
+  })
+    .select("isOnBreak")
+    .lean();
 
   res.json({
     success: true,
@@ -298,7 +304,7 @@ export const getDriverById = asyncHandler(async (req, res) => {
     driver: {
       ...driver,
       id: driver._id,
-      workStatus: activeShift ? "working" : "not_started",
+      workStatus: getWorkStatus(activeShift),
     },
   });
 });
@@ -332,11 +338,13 @@ export const updateDriverStatus = asyncHandler(async (req, res) => {
 
   const { start, end } = getRiyadhDayRange();
 
-  const activeShift = await DriverShift.exists({
+  const activeShift = await DriverShift.findOne({
     driver: driver._id,
     status: "active",
     endedAt: null,
-  });
+  })
+    .select("isOnBreak")
+    .lean();
 
   res.json({
     success: true,
@@ -356,7 +364,7 @@ export const updateDriverStatus = asyncHandler(async (req, res) => {
       vehicleType: driver.vehicleType,
       role: driver.role,
       isActive: driver.isActive,
-      workStatus: activeShift ? "working" : "not_started",
+      workStatus: getWorkStatus(activeShift),
     },
   });
 });

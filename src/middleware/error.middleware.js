@@ -14,7 +14,6 @@ export function errorHandler(error, req, res, next) {
   ) {
     statusCode = 400;
   }
-
   res.status(statusCode).json({
     success: false,
     message: error.message || "Server error",

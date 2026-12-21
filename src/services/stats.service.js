@@ -601,7 +601,6 @@ export async function getSupervisorDriversDashboardStats(supervisorId) {
         end: monthRange.end,
       },
     },
-
     drivers,
   };
 }

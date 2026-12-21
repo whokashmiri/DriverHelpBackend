@@ -7,7 +7,6 @@ import {
 } from "../controllers/issue.controller.js";
 
 import { protect } from "../middleware/auth.middleware.js";
-
 import { issueUpload } from "../middleware/upload.middleware.js";
 
 const router = express.Router();
@@ -30,7 +29,6 @@ router.post(
 );
 
 router.get("/my", getMyIssues);
-
 router.get("/supervisor", getSupervisorIssues);
 
 export default router;

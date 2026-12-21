@@ -20,7 +20,6 @@ async function processReceipts() {
   // Expo recommends checking about
   // 15 minutes after submission.
   const cutoff = new Date(now.getTime() - 15 * 60 * 1000);
-
   const earliest = new Date(now.getTime() - 23 * 60 * 60 * 1000);
 
   const reminders = await NotificationReminder.find({

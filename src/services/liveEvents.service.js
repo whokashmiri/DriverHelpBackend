@@ -18,6 +18,8 @@ function emitToSupervisor(supervisorId, event, payload) {
   ioInstance.to(`supervisor:${String(supervisorId)}`).emit(event, payload);
 }
 
+import { getCurrentBreakStartedAt } from "../utils/shiftTime.js";
+
 export function emitShiftUpdate(shift) {
   if (!shift) {
     return;
@@ -27,6 +29,9 @@ export function emitShiftUpdate(shift) {
     driverId: String(shift.driver),
     shiftId: String(shift._id),
     isWorking: shift.status === "active",
+    isOnBreak: shift.status === "active" && shift.isOnBreak === true,
+    breakStartedAt:
+      shift.status === "active" ? getCurrentBreakStartedAt(shift) : null,
     startedAt: shift.startedAt ?? null,
     endedAt: shift.endedAt ?? null,
     endReason: shift.endReason ?? null,

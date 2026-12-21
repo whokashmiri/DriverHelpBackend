@@ -6,6 +6,10 @@ import { Order } from "../models/Order.js";
 import { DriverShift } from "../models/DriverShift.js";
 import { User } from "../models/User.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import {
+  getCurrentBreakStartedAt,
+  getShiftWorkedSeconds,
+} from "../utils/shiftTime.js";
 
 const TIME_ZONE = "Asia/Riyadh";
 
@@ -88,18 +92,6 @@ function getCustomRange(from, to) {
   };
 }
 
-function getShiftOverlapSeconds(shiftStart, shiftEnd, rangeStart, rangeEnd) {
-  const start = Math.max(new Date(shiftStart).getTime(), rangeStart.getTime());
-
-  const end = Math.min(new Date(shiftEnd).getTime(), rangeEnd.getTime());
-
-  if (end <= start) {
-    return 0;
-  }
-
-  return Math.floor((end - start) / 1000);
-}
-
 async function getDriverWorkedSeconds(driverId, start, end) {
   const shifts = await DriverShift.find({
     driver: driverId,
@@ -114,33 +106,23 @@ async function getDriverWorkedSeconds(driverId, start, end) {
     },
 
     status: "completed",
-  }).select("startedAt endedAt");
+  }).select("startedAt endedAt breaks");
 
   let totalSeconds = 0;
 
   for (const shift of shifts) {
-    totalSeconds += getShiftOverlapSeconds(
-      shift.startedAt,
-      shift.endedAt,
-      start,
-      end,
-    );
+    totalSeconds += getShiftWorkedSeconds(shift, shift.endedAt, start, end);
   }
 
   const activeShift = await DriverShift.findOne({
     driver: driverId,
     status: "active",
-  }).select("startedAt");
+  }).select("startedAt breaks");
 
   if (activeShift) {
     const now = new Date();
 
-    totalSeconds += getShiftOverlapSeconds(
-      activeShift.startedAt,
-      now,
-      start,
-      end,
-    );
+    totalSeconds += getShiftWorkedSeconds(activeShift, now, start, end);
   }
 
   return totalSeconds;
@@ -213,7 +195,7 @@ export const getMyStats = asyncHandler(async (req, res) => {
     DriverShift.findOne({
       driver: req.user._id,
       status: "active",
-    }).select("_id startedAt"),
+    }).select("_id startedAt isOnBreak breaks"),
   ]);
 
   res.json({
@@ -233,6 +215,8 @@ export const getMyStats = asyncHandler(async (req, res) => {
         ? {
             id: activeShift._id,
             startedAt: activeShift.startedAt,
+            isOnBreak: activeShift.isOnBreak === true,
+            breakStartedAt: getCurrentBreakStartedAt(activeShift),
           }
         : null,
     },
@@ -271,7 +255,7 @@ export const getMyDashboardStats = asyncHandler(async (req, res) => {
   const activeShift = await DriverShift.findOne({
     driver: req.user._id,
     status: "active",
-  }).select("_id startedAt");
+  }).select("_id startedAt isOnBreak breaks");
 
   res.json({
     success: true,
@@ -280,6 +264,8 @@ export const getMyDashboardStats = asyncHandler(async (req, res) => {
       ? {
           id: activeShift._id,
           startedAt: activeShift.startedAt,
+          isOnBreak: activeShift.isOnBreak === true,
+          breakStartedAt: getCurrentBreakStartedAt(activeShift),
         }
       : null,
     stats,
@@ -315,6 +301,17 @@ export const getSupervisorDashboard = asyncHandler(async (req, res) => {
             $in: managedDriverIds,
           },
           status: "active",
+        })
+      : 0;
+
+  const onBreakNow =
+    managedDriverIds.length > 0
+      ? await DriverShift.countDocuments({
+          driver: {
+            $in: managedDriverIds,
+          },
+          status: "active",
+          isOnBreak: true,
         })
       : 0;
 
@@ -387,7 +384,7 @@ export const getSupervisorDashboard = asyncHandler(async (req, res) => {
           endedAt: null,
         },
       ],
-    }).select("startedAt endedAt status");
+    }).select("startedAt endedAt status breaks");
 
     const now = new Date();
 
@@ -400,8 +397,8 @@ export const getSupervisorDashboard = asyncHandler(async (req, res) => {
         continue;
       }
 
-      totalWorkedSeconds += getShiftOverlapSeconds(
-        shift.startedAt,
+      totalWorkedSeconds += getShiftWorkedSeconds(
+        shift,
         effectiveEnd,
         start,
         end,
@@ -432,6 +429,7 @@ export const getSupervisorDashboard = asyncHandler(async (req, res) => {
       active: activeDrivers,
       inactive: inactiveDrivers,
       workingNow: activeShifts,
+      onBreakNow,
     },
     stats,
   });
@@ -466,7 +464,7 @@ export const getDriverStats = asyncHandler(async (req, res) => {
     DriverShift.findOne({
       driver: driver._id,
       status: "active",
-    }).select("_id startedAt"),
+    }).select("_id startedAt isOnBreak breaks"),
   ]);
 
   res.json({
@@ -483,6 +481,8 @@ export const getDriverStats = asyncHandler(async (req, res) => {
         ? {
             id: activeShift._id,
             startedAt: activeShift.startedAt,
+            isOnBreak: activeShift.isOnBreak === true,
+            breakStartedAt: getCurrentBreakStartedAt(activeShift),
           }
         : null,
     },
@@ -613,7 +613,7 @@ export const getSupervisorRangeStats = asyncHandler(async (req, res) => {
   }
 
   const shifts = await DriverShift.find(shiftMatch).select(
-    "driver startedAt endedAt status",
+    "driver startedAt endedAt status breaks",
   );
   const now = new Date();
 
@@ -625,8 +625,8 @@ export const getSupervisorRangeStats = asyncHandler(async (req, res) => {
       continue;
     }
 
-    totalWorkedSeconds += getShiftOverlapSeconds(
-      shift.startedAt,
+    totalWorkedSeconds += getShiftWorkedSeconds(
+      shift,
       effectiveEnd,
       start,
       end,
@@ -639,7 +639,7 @@ export const getSupervisorRangeStats = asyncHandler(async (req, res) => {
     const activeShift = await DriverShift.findOne({
       driver: driver._id,
       status: "active",
-    }).select("_id startedAt");
+    }).select("_id startedAt isOnBreak breaks");
 
     const isSupervisorSelf = driver._id.toString() === req.user._id.toString();
     driverSummary = {
@@ -647,6 +647,7 @@ export const getSupervisorRangeStats = asyncHandler(async (req, res) => {
       driver,
       isSupervisorSelf,
       workingNow: !!activeShift,
+      onBreak: activeShift?.isOnBreak === true,
     };
   } else {
     const managedDrivers = await User.find({
@@ -822,7 +823,7 @@ export const getSupervisorDriversDashboard = asyncHandler(async (req, res) => {
       },
     ],
   })
-    .select("driver startedAt endedAt status")
+    .select("driver startedAt endedAt status isOnBreak breaks")
     .sort({
       startedAt: 1,
     })
@@ -838,6 +839,7 @@ export const getSupervisorDriversDashboard = asyncHandler(async (req, res) => {
         lastShiftEndedAt: null,
         totalSeconds: 0,
         workingNow: false,
+        onBreak: false,
       });
     }
 
@@ -857,8 +859,8 @@ export const getSupervisorDriversDashboard = asyncHandler(async (req, res) => {
     const effectiveEnd = shift.status === "active" ? now : shift.endedAt;
 
     if (effectiveEnd) {
-      stats.totalSeconds += getShiftOverlapSeconds(
-        shift.startedAt,
+      stats.totalSeconds += getShiftWorkedSeconds(
+        shift,
         effectiveEnd,
         today.start,
         today.end,
@@ -880,6 +882,7 @@ export const getSupervisorDriversDashboard = asyncHandler(async (req, res) => {
 
     if (shift.status === "active") {
       stats.workingNow = true;
+      stats.onBreak = shift.isOnBreak === true;
     }
   }
 
@@ -900,6 +903,8 @@ export const getSupervisorDriversDashboard = asyncHandler(async (req, res) => {
       totalSeconds: 0,
 
       workingNow: false,
+
+      onBreak: false,
     };
 
     return {
@@ -939,6 +944,8 @@ export const getSupervisorDriversDashboard = asyncHandler(async (req, res) => {
         totalHours: Number((work.totalSeconds / 3600).toFixed(2)),
 
         workingNow: work.workingNow,
+
+        onBreak: work.onBreak,
       },
     };
   });

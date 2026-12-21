@@ -141,7 +141,6 @@ export async function checkPushReceipts(pushTickets = []) {
           console.log("[PUSH] Invalid device token removed");
         } catch (error) {
           console.error("[PUSH] Failed to remove invalid token:", error);
-
           throw error;
         }
       }

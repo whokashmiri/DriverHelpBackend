@@ -42,6 +42,32 @@ const driverShiftSchema = new mongoose.Schema(
       default: null,
     },
 
+
+    breaks: {
+      type: [
+        new mongoose.Schema(
+          {
+            startedAt: { type: Date, required: true },
+            endedAt: { type: Date, default: null },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+
+    isOnBreak: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
+    breakSeconds: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
     fourteenHourReminderSentAt: {
       type: Date,
       default: null,

@@ -8,12 +8,10 @@ const attachmentSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-
     publicId: {
       type: String,
       required: true,
     },
-
     resourceType: {
       type: String,
       enum: ["image", "video"],

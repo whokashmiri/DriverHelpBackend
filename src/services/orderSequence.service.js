@@ -17,7 +17,6 @@ export async function getNextOrderId() {
     {
       upsert: true,
       new: true,
-
       setDefaultsOnInsert: true,
     },
   );

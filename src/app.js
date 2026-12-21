@@ -3,7 +3,6 @@
 import cors from "cors";
 import express from "express";
 import morgan from "morgan";
-
 import authRoutes from "./routes/auth.routes.js";
 import orderRoutes from "./routes/order.routes.js";
 import driverRoutes from "./routes/driver.routes.js";
@@ -63,12 +62,6 @@ app.use((req, res, next) => {
   next();
 });
 
-/*
- * API data is live (counts, shifts, orders).
- * Never let the phone's HTTP layer (e.g. iOS
- * NSURLCache) or a proxy serve a stale copy,
- * otherwise real-time refetches show old numbers.
- */
 app.set("etag", false);
 
 app.use("/api", (req, res, next) => {
@@ -82,29 +75,16 @@ app.use("/api/app", appVersionRoutes);
  * API routes
  */
 app.use("/api/auth", authRoutes);
-
 app.use("/api/orders", orderRoutes);
-
 app.use("/api/drivers", driverRoutes);
-
 app.use("/api/shifts", shiftRoutes);
-
 app.use("/api/locations", locationRoutes);
-
 app.use("/api/stats", statsRoutes);
-
 app.use("/api/notifications", notificationRoutes);
-
 app.use("/api/issues", issueRoutes);
 
-/**
- * 404 handler
- */
 app.use(notFound);
 
-/**
- * Global error handler
- */
 app.use(errorHandler);
 
 export default app;

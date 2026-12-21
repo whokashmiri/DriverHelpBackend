@@ -53,7 +53,6 @@ function parseDate(value, fieldName) {
     error.statusCode = 400;
     throw error;
   }
-
   return date;
 }
 
@@ -68,14 +67,11 @@ async function resolveSupervisorOrderRider(req, driverId) {
   const requestedDriverId = String(driverId).trim();
   if (!mongoose.Types.ObjectId.isValid(requestedDriverId)) {
     const error = new Error("Invalid driverId");
-
     error.statusCode = 400;
-
     throw error;
   }
 
   const supervisorId = req.user._id.toString();
-
   const isSupervisorSelf = requestedDriverId === supervisorId;
 
   if (isSupervisorSelf) {
@@ -303,7 +299,6 @@ export const cancelOrder = asyncHandler(async (req, res) => {
   }
 
   const cancellationReason = req.body.cancellationReason?.trim();
-
   const cancellationNotes = req.body.cancellationNotes?.trim() || "";
 
   if (!cancellationReason) {

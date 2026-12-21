@@ -109,13 +109,9 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-
       enum: ["driver", "supervisor", "admin"],
-
       default: "driver",
-
       required: true,
-
       index: true,
     },
 
@@ -131,11 +127,8 @@ const userSchema = new mongoose.Schema(
 
     supervisor: {
       type: mongoose.Schema.Types.ObjectId,
-
       ref: "LogisticsUser",
-
       default: null,
-
       index: true,
     },
 
@@ -185,9 +178,7 @@ const userSchema = new mongoose.Schema(
 
 userSchema.index(
   { "accommodation.location": "2dsphere" },
-  {
-    name: "accommodation_location_2dsphere",
-  },
+  { name: "accommodation_location_2dsphere" },
 );
 
 /**
