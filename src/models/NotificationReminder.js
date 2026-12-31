@@ -11,7 +11,7 @@ const notificationReminderSchema = new mongoose.Schema(
 
     type: {
       type: String,
-      enum: ["shift_not_started", "shift_overdue"],
+      enum: ["shift_not_started", "shift_overdue", "driver_idle"],
       required: true,
     },
 
