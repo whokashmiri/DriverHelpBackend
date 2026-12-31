@@ -58,6 +58,13 @@ const driverLocationSchema = new mongoose.Schema(
       default: Date.now,
       index: true,
     },
+
+    // Reference point: replaced only when the driver leaves its radius.
+    idleAnchor: {
+      latitude: { type: Number },
+      longitude: { type: Number },
+      since: { type: Date },
+    },
   },
   {
     timestamps: true,
