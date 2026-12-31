@@ -2,6 +2,7 @@
 import { NotificationReminder } from "../models/NotificationReminder.js";
 
 import {
+  processIdleReminders,
   processMorningReminders,
   processOverdueReminders,
 } from "./shiftReminder.service.js";
@@ -69,6 +70,7 @@ async function runSchedulerCycle() {
   try {
     await processMorningReminders();
     await processOverdueReminders();
+    await processIdleReminders();
     await processReceipts();
   } catch (error) {
     console.error("[REMINDER] Scheduler cycle failed:", error);
