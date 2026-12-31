@@ -7,6 +7,16 @@ export function notFound(req, res, next) {
 export function errorHandler(error, req, res, next) {
   let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
 
+  // Status attached to the error itself (services, location updates).
+  if (
+    statusCode === 500 &&
+    Number.isInteger(error.statusCode) &&
+    error.statusCode >= 400 &&
+    error.statusCode <= 599
+  ) {
+    statusCode = error.statusCode;
+  }
+
   // Upload validation (file too large, too many files, wrong type).
   if (
     statusCode === 500 &&
