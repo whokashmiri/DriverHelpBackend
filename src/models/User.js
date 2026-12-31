@@ -149,6 +149,12 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Supervisor's "driver not moving" rule. Defaults: idle.service.js.
+    idleAlert: {
+      hours: { type: Number },
+      radiusMeters: { type: Number },
+    },
+
     // Expo push tokens registered by the driver's devices.
     pushTokens: {
       type: [

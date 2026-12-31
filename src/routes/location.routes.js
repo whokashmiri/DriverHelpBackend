@@ -4,6 +4,7 @@ import {
   getDriverLocation,
   getMyDriversLocations,
   getMyLocation,
+  updateIdleSettings,
   updateMyLocation,
 } from "../controllers/location.controller.js";
 
@@ -13,6 +14,7 @@ const router = express.Router();
 router.use(protect);
 router.post("/me", updateMyLocation);
 router.get("/me", getMyLocation);
+router.patch("/idle-settings", updateIdleSettings);
 router.get("/drivers", getMyDriversLocations);
 router.get("/drivers/:driverId", getDriverLocation);
 
