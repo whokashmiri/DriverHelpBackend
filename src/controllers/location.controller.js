@@ -1,7 +1,13 @@
 import { DriverLocation } from "../models/DriverLocation.js";
+import { DriverShift } from "../models/DriverShift.js";
 import { User } from "../models/User.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { updateDriverLocation } from "../services/location.service.js";
+import {
+  getIdleSettings,
+  getStationarySince,
+  parseIdleSettings,
+} from "../services/idle.service.js";
 
 /*
  * Drivers can deliver.
@@ -149,10 +155,77 @@ export const getMyDriversLocations = asyncHandler(async (req, res) => {
     return driver.isActive !== false;
   });
 
+  const activeShifts = await DriverShift.find({
+    supervisor: req.user._id,
+    status: "active",
+  })
+    .select("driver startedAt isOnBreak breaks")
+    .lean();
+
+  const shiftByDriver = new Map(
+    activeShifts.map((shift) => [String(shift.driver), shift]),
+  );
+
   return res.json({
     success: true,
     count: validLocations.length,
-    locations: validLocations,
+    locations: validLocations.map((location) => ({
+      ...location.toObject(),
+      stationarySince: getStationarySince(
+        location,
+        shiftByDriver.get(String(location.driver._id)),
+      ),
+    })),
+    idleSettings: getIdleSettings(req.user),
+  });
+});
+
+/**
+ * SUPERVISOR
+ *
+ * PATCH /api/locations/idle-settings
+ */
+export const updateIdleSettings = asyncHandler(async (req, res) => {
+  if (req.user.role !== "supervisor") {
+    res.status(403);
+    throw new Error("Only supervisors can change idle settings");
+  }
+
+  let changes;
+
+  try {
+    changes = parseIdleSettings(req.body);
+  } catch (error) {
+    res.status(400);
+    throw error;
+  }
+
+  const supervisor = await User.findByIdAndUpdate(
+    req.user._id,
+    {
+      $set: Object.fromEntries(
+        Object.entries(changes).map(([key, value]) => [
+          `idleAlert.${key}`,
+          value,
+        ]),
+      ),
+    },
+    { new: true },
+  )
+    .select("idleAlert")
+    .lean();
+
+  const idleSettings = getIdleSettings(supervisor);
+
+  // Keep the supervisor's other open screens (web + mobile) in sync.
+  req.app
+    .get("io")
+    ?.to(`supervisor:${String(req.user._id)}`)
+    .emit("supervisor:idle-settings:update", idleSettings);
+
+  return res.json({
+    success: true,
+    idleSettings,
   });
 });
 
